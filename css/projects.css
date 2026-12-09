@@ -1,0 +1,72 @@
+/* ==========================================================================
+   projects.css — styles used only on the Projects page (projects.html)
+   Shared pieces (.page-header, .card, .tags) live in main.css.
+   ========================================================================== */
+
+/* List of project cards ---------------------------------------------------- */
+.project-list {
+  display: grid;
+  gap: 2rem;
+  padding-bottom: 4rem;
+}
+
+/* Project card: video on one side, text on the other ----------------------- */
+.project-card {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 2rem;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-top: 3px solid var(--accent);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+/* Hover: same as the About page achievement rows (lift + brighter border) */
+.project-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+
+/* Every second card puts the video on the right, for variety */
+.project-card:nth-child(even) .project-video {
+  order: 2;
+}
+
+/* Responsive 16:9 video: the iframe fills a box that keeps its ratio */
+.project-video {
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--radius) - 2px);
+  overflow: hidden;
+  background: var(--bg-dark);
+}
+
+.project-video iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.project-info h2 {
+  font-size: 1.4rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Responsive: video above text, full card width ---------------------------- */
+@media (max-width: 800px) {
+  .project-card {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .project-card:nth-child(even) .project-video {
+    order: 0;
+  }
+}
+
+/* Reduced motion: no lift on hover (the border still brightens) */
+@media (prefers-reduced-motion: reduce) {
+  .project-card:hover {
+    transform: none;
+  }
+}

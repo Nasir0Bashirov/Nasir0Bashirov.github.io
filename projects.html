@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Projects by Nasir Bashirov for SITE 1101: Principles of Information Systems.">
+  <title>Nasir Bashirov | Projects</title>
+
+  <!-- Fonts: JetBrains Mono (headings, labels) and Inter (body text) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Styles: shared first, then page-specific -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/projects.css">
+</head>
+<body>
+  <!-- Navbar is filled in by js/layout.js ("Projects" is marked active automatically) -->
+  <header id="site-header"></header>
+
+  <main class="container">
+    <!-- Page heading -->
+    <section class="page-header">
+      <span class="label">// projects.html</span>
+      <h1>Projects</h1>
+      <!-- PLACEHOLDER: one-line subtitle -->
+      <p>[Placeholder] One line about these projects.</p>
+    </section>
+
+    <!-- Tags: cyan = technical, purple (tag-purple) = soft skills.
+         To add a project: copy one <article> block and change the video ID in the embed URL -->
+    <div class="project-list">
+      <!-- Project 1 -->
+      <article class="card project-card" data-reveal>
+        <div class="project-video">
+          <iframe
+            src="https://www.youtube.com/embed/_p4yEhXkwRk"
+            title="Project 1: Building Logic Gates (video)"
+            loading="lazy"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen></iframe>
+        </div>
+        <div class="project-info">
+          <span class="label">project-01</span>
+          <h2>Building Logic Gates</h2>
+          <p>In our first project, we built the three basic logic gates: AND, OR and NOT. We explored how each gate processes its inputs to produce an output, which form the foundation of how computers make decisions at the hardware level.</p>
+          <ul class="tags">
+            <li class="tag">Logic Gates</li>
+            <li class="tag">Digital Circuits</li>
+            <li class="tag">Boolean Logic</li>
+            <li class="tag tag-purple">Teamwork</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- Project 2 -->
+      <article class="card project-card" data-reveal>
+        <div class="project-video">
+          <iframe
+            src="https://www.youtube.com/embed/h4Oyt_CvmEI"
+            title="Project 2: AI &amp; Algorithms Outreach (video)"
+            loading="lazy"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen></iframe>
+        </div>
+        <div class="project-info">
+          <span class="label">project-02</span>
+          <h2>AI &amp; Algorithms Outreach</h2>
+          <p>For our second project, we visited a secondary school to introduce students to Artificial Intelligence and algorithms. We explained these concepts in a clear, accessible way to help students understand the technology shaping the world around them.</p>
+          <ul class="tags">
+            <li class="tag">AI</li>
+            <li class="tag">Algorithms</li>
+            <li class="tag tag-purple">Education</li>
+            <li class="tag tag-purple">Community Outreach</li>
+            <li class="tag tag-purple">Public Speaking</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- Project 3 -->
+      <article class="card project-card" data-reveal>
+        <div class="project-video">
+          <iframe
+            src="https://www.youtube.com/embed/1bs-_XGJ4KQ"
+            title="Project 3: Line-Following EV3 Robot (video)"
+            loading="lazy"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen></iframe>
+        </div>
+        <div class="project-info">
+          <span class="label">project-03</span>
+          <h2>Line-Following EV3 Robot</h2>
+          <p>In our third project, we programmed a LEGO EV3 robot to follow a line on the floor using its sensors. We tested it on two tracks, one simple and one more complex, adjusting its behavior so it could handle sharper turns and more challenging paths.</p>
+          <ul class="tags">
+            <li class="tag">Robotics</li>
+            <li class="tag">LEGO EV3</li>
+            <li class="tag">Sensors</li>
+            <li class="tag">Programming</li>
+            <li class="tag tag-purple">Teamwork</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- Footer is filled in by js/layout.js -->
+  <footer id="site-footer"></footer>
+
+  <script src="js/layout.js"></script>
+  <script src="js/reveal.js"></script>
+</body>
+</html>
