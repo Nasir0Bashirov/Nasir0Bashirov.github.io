@@ -6,6 +6,9 @@
   <meta name="description" content="About Nasir Bashirov: background, education, skills, achievements and goals.">
   <title>Nasir Bashirov | About</title>
 
+  <meta name="theme-color" content="#16161e">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
   <!-- Fonts: JetBrains Mono (headings, labels) and Inter (body text) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,7 +23,7 @@
   <header id="site-header"></header>
 
   <!-- Medal icon, defined once and reused in every achievement row with <use> -->
-  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <svg class="svg-sprite" aria-hidden="true">
     <symbol id="icon-medal" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M7.2 2h9.6L13.5 9h-3z"/>
@@ -29,7 +32,7 @@
     </symbol>
   </svg>
 
-  <main class="container">
+  <main id="main" class="container">
     <!-- Page heading -->
     <section class="page-header">
       <span class="label">// about.html</span>
@@ -131,7 +134,7 @@
         </ul>
 
         <ul class="achievement-list">
-          <li class="achievement tier-gold featured" data-reveal>
+          <li class="achievement lift tier-gold featured" data-reveal>
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -142,7 +145,7 @@
             </div>
             <span class="badge">2nd place · First Award</span>
           </li>
-          <li class="achievement tier-honor" data-reveal>
+          <li class="achievement lift tier-honor" data-reveal>
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -152,7 +155,7 @@
             </div>
             <span class="badge">Honorable Mention</span>
           </li>
-          <li class="achievement tier-bronze" data-reveal>
+          <li class="achievement lift tier-bronze" data-reveal>
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -162,7 +165,7 @@
             </div>
             <span class="badge"><span class="text-bronze">Bronze medal</span></span>
           </li>
-          <li class="achievement tier-gold" data-reveal>
+          <li class="achievement lift tier-gold" data-reveal>
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -173,7 +176,7 @@
             </div>
             <span class="badge"><span class="text-gold">Gold ×2</span> · <span class="text-silver">Silver ×2</span></span>
           </li>
-          <li class="achievement tier-gold" data-reveal>
+          <li class="achievement lift tier-gold" data-reveal>
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -184,7 +187,7 @@
             </div>
             <span class="badge"><span class="text-gold">Gold</span> · <span class="text-bronze">Bronze</span></span>
           </li>
-          <li class="achievement tier-gold" data-reveal>
+          <li class="achievement lift tier-gold" data-reveal>
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -195,7 +198,7 @@
             </div>
             <span class="badge"><span class="text-gold">Gold</span> · <span class="text-bronze">Bronze</span></span>
           </li>
-          <li class="achievement tier-silver" data-reveal>
+          <li class="achievement lift tier-silver" data-reveal>
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -205,7 +208,7 @@
             </div>
             <span class="badge">2nd place</span>
           </li>
-          <li class="achievement tier-silver" data-reveal>
+          <li class="achievement lift tier-silver" data-reveal>
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">

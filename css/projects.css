@@ -7,27 +7,23 @@
 .project-list {
   display: grid;
   gap: 2rem;
-  padding-bottom: 4rem;
 }
 
-/* Project card: video on one side, text on the other ----------------------- */
+/* Project card: video on one side, text on the other -----------------------
+   Hover lift comes from the shared .lift class (main.css) */
 .project-card {
   display: grid;
   grid-template-columns: 1.25fr 1fr;
   gap: 2rem;
   align-items: center;
-  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
-  border-top: 3px solid var(--accent);
-  transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
-/* Hover: same as the About page achievement rows (lift + brighter border) */
-.project-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent);
+/* Every second card puts the video on the right, for variety.
+   The columns are mirrored too, so every video has the same size. */
+.project-card:nth-child(even) {
+  grid-template-columns: 1fr 1.25fr;
 }
 
-/* Every second card puts the video on the right, for variety */
 .project-card:nth-child(even) .project-video {
   order: 2;
 }
@@ -47,11 +43,6 @@
   display: block;
 }
 
-.project-info h2 {
-  font-size: 1.4rem;
-  margin-bottom: 0.75rem;
-}
-
 /* Responsive: video above text, full card width ---------------------------- */
 @media (max-width: 800px) {
   .project-card {
@@ -61,12 +52,5 @@
 
   .project-card:nth-child(even) .project-video {
     order: 0;
-  }
-}
-
-/* Reduced motion: no lift on hover (the border still brightens) */
-@media (prefers-reduced-motion: reduce) {
-  .project-card:hover {
-    transform: none;
   }
 }

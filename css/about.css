@@ -7,7 +7,6 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 1.5rem;
-  padding-bottom: 4rem;
 }
 
 /* A card that should take the full width of the grid */
@@ -42,11 +41,6 @@
 
 /* Achievements: one row per result -----------------------------------------
    Each tier class sets --tier; the icon, borders, badge and glow all use it. */
-.tier-gold   { --tier: var(--gold); }
-.tier-silver { --tier: var(--silver); }
-.tier-bronze { --tier: var(--bronze); }
-.tier-honor  { --tier: var(--honor); }
-
 .achievement-list {
   list-style: none;
   display: grid;
@@ -54,9 +48,11 @@
   margin-top: 1.5rem;
 }
 
-/* Grid: [icon] [title + details] [badge] */
+/* Grid: [icon] [title + details] [badge]
+   Hover lift comes from the shared .lift class (main.css), in the tier color */
 .achievement {
   --tier: var(--accent); /* fallback if no tier class is set */
+  --lift-color: var(--tier);
   display: grid;
   grid-template-columns: auto 1fr auto;
   grid-template-areas: "icon main badge";
@@ -67,13 +63,14 @@
   border-radius: var(--radius);
   border: 1px solid color-mix(in srgb, var(--tier) 25%, transparent);
   border-left: 4px solid var(--tier);
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.achievement:hover {
-  transform: translateY(-3px);
-  border-color: var(--tier);
-}
+/* Tier colors: these must come after .achievement, which sets the fallback,
+   so they win (same specificity, later rule wins) */
+.tier-gold   { --tier: var(--gold); }
+.tier-silver { --tier: var(--silver); }
+.tier-bronze { --tier: var(--bronze); }
+.tier-honor  { --tier: var(--honor); }
 
 /* Medal icon (SVG); its color comes from currentColor */
 .medal {
@@ -180,16 +177,26 @@
   }
 }
 
-/* Very small screens: stats strip stacks */
+/* Very small screens: stats strip stacks, achievement rows get tighter
+   so titles and badges have more room */
 @media (max-width: 480px) {
   .stats {
     grid-template-columns: 1fr;
   }
-}
 
-/* Reduced motion: no lift on hover (the border still brightens) */
-@media (prefers-reduced-motion: reduce) {
-  .achievement:hover {
-    transform: none;
+  .achievement,
+  .achievement.featured {
+    padding: 0.85rem 0.9rem;
+    column-gap: 0.75rem;
+  }
+
+  .medal {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+
+  .achievement.featured .medal {
+    width: 2rem;
+    height: 2rem;
   }
 }

@@ -1,11 +1,18 @@
 /* ==========================================================================
-   layout.js — shared navbar and footer
+   layout.js — shared navbar, footer and "skip to content" link
    Every page has two empty placeholders:
      <header id="site-header"></header>
      <footer id="site-footer"></footer>
    This script fills them in, so the menu and footer are written only once.
+   Sections:
+     1. Settings (repo link, menu items)
+     2. Icons
+     3. Skip link
+     4. Navbar + mobile hamburger menu
+     5. Footer
    ========================================================================== */
 
+/* 1. Settings -------------------------------------------------------------- */
 const REPO_URL = "https://github.com/Nasir0Bashirov/Nasir0Bashirov.github.io";
 
 // Menu items: add a new page here and it appears on every page
@@ -15,7 +22,10 @@ const NAV_ITEMS = [
   { label: "Projects", href: "projects.html" },
 ];
 
-// GitHub logo (inline SVG so no extra image file or icon library is needed)
+// Must match the phone breakpoint in css/main.css (section 11)
+const MOBILE_QUERY = window.matchMedia("(max-width: 700px)");
+
+/* 2. Icons (inline SVG, so no icon library or extra files are needed) ----- */
 const GITHUB_ICON = `
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56
@@ -28,15 +38,36 @@ const GITHUB_ICON = `
       0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
   </svg>`;
 
-// Hamburger icon for the mobile menu
+// Hamburger (shown when the menu is closed)
 const MENU_ICON = `
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-       stroke-width="2" stroke-linecap="round" aria-hidden="true">
+  <svg class="icon-open" width="26" height="26" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
     <line x1="3" y1="6" x2="21" y2="6"/>
     <line x1="3" y1="12" x2="21" y2="12"/>
     <line x1="3" y1="18" x2="21" y2="18"/>
   </svg>`;
 
+// X (shown when the menu is open)
+const CLOSE_ICON = `
+  <svg class="icon-close" width="26" height="26" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <line x1="5" y1="5" x2="19" y2="19"/>
+    <line x1="19" y1="5" x2="5" y2="19"/>
+  </svg>`;
+
+/* 3. Skip link ------------------------------------------------------------- */
+/** Adds a "Skip to content" link as the first thing keyboard users reach. */
+function renderSkipLink() {
+  const main = document.querySelector("main");
+  if (!main) return;
+  main.id = main.id || "main";
+  document.body.insertAdjacentHTML(
+    "afterbegin",
+    `<a class="skip-link" href="#${main.id}">Skip to content</a>`
+  );
+}
+
+/* 4. Navbar ---------------------------------------------------------------- */
 /** Returns the file name of the current page, e.g. "about.html". */
 function getCurrentPage() {
   const file = window.location.pathname.split("/").pop();
@@ -57,20 +88,51 @@ function renderNavbar() {
   header.className = "navbar";
   header.innerHTML = `
     <nav class="container" aria-label="Main menu">
-      <a href="index.html" class="nav-logo"><span>&lt;</span>Nasir<span>/&gt;</span></a>
-      <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">${MENU_ICON}</button>
-      <ul class="nav-links">${links}</ul>
+      <a href="index.html" class="nav-logo" aria-label="Nasir Bashirov, home"><span>&lt;</span>Nasir<span>/&gt;</span></a>
+      <button class="nav-toggle" type="button" aria-label="Open menu"
+              aria-expanded="false" aria-controls="nav-links">${MENU_ICON}${CLOSE_ICON}</button>
+      <ul class="nav-links" id="nav-links">${links}</ul>
     </nav>`;
 
-  // Mobile: show/hide the menu when the hamburger is clicked
+  setupMobileMenu(header);
+}
+
+/** Opens and closes the hamburger menu on small screens. */
+function setupMobileMenu(header) {
   const toggle = header.querySelector(".nav-toggle");
   const list = header.querySelector(".nav-links");
-  toggle.addEventListener("click", () => {
-    const isOpen = list.classList.toggle("open");
+
+  function setOpen(isOpen) {
+    list.classList.toggle("open", isOpen);
     toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.setAttribute("aria-label", isOpen ? "Close menu" : "Open menu");
+  }
+
+  // Click the button: open if closed, close if open
+  toggle.addEventListener("click", () => {
+    setOpen(!list.classList.contains("open"));
+  });
+
+  // Escape closes the menu and returns focus to the button
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && list.classList.contains("open")) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+
+  // Clicking anywhere outside the navbar closes the menu
+  document.addEventListener("click", (event) => {
+    if (!header.contains(event.target)) setOpen(false);
+  });
+
+  // Growing the window to desktop size resets the menu
+  MOBILE_QUERY.addEventListener("change", (event) => {
+    if (!event.matches) setOpen(false);
   });
 }
 
+/* 5. Footer ---------------------------------------------------------------- */
 /** Builds the footer with the copyright line and the GitHub repo icon. */
 function renderFooter() {
   const footer = document.getElementById("site-footer");
@@ -82,12 +144,13 @@ function renderFooter() {
     <div class="container">
       <p>&copy; ${year} Nasir Bashirov</p>
       <div class="footer-icons">
-        <a href="${REPO_URL}" target="_blank" rel="noopener" aria-label="Website source code on GitHub" title="Source code on GitHub">
+        <a href="${REPO_URL}" target="_blank" rel="noopener" aria-label="Website source code on GitHub (opens in a new tab)" title="Source code on GitHub">
           ${GITHUB_ICON}
         </a>
       </div>
     </div>`;
 }
 
+renderSkipLink();
 renderNavbar();
 renderFooter();

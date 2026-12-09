@@ -4,12 +4,16 @@
    Sections:
      1. Design tokens (colors, fonts, sizes)
      2. Reset & base elements
-     3. Layout helpers
-     4. Buttons
-     5. Navbar
-     6. Footer
-     7. Scroll reveal animation (used with js/reveal.js)
+     3. Accessibility helpers (focus ring, skip link, hidden SVG sprite)
+     4. Layout helpers
+     5. Buttons
+     6. Navbar
+     7. Footer
      8. Shared page components (page heading, card, tags)
+     9. Hover lift effect
+    10. Scroll reveal animation (used with js/reveal.js)
+    11. Responsive rules
+    12. Reduced motion
    ========================================================================== */
 
 /* 1. Design tokens --------------------------------------------------------- */
@@ -19,7 +23,8 @@
   --bg-dark: #16161e;   /* navbar and footer */
   --card: #24283b;      /* cards and panels */
   --text: #c0caf5;      /* main text */
-  --muted: #565f89;     /* small labels only, never paragraphs */
+  --muted: #8a92c1;     /* small labels only, never paragraphs
+                           (lightened from #565f89 to pass WCAG AA 4.5:1 on every background) */
   --accent: #7aa2f7;    /* buttons, links, active nav item */
   --cyan: #7dcfff;      /* small highlights */
   --purple: #bb9af7;    /* small highlights */
@@ -40,6 +45,7 @@
   --max-width: 1100px;
   --radius: 10px;
   --nav-height: 64px;
+  --lift: -3px;         /* how far cards and buttons rise on hover */
 }
 
 /* 2. Reset & base ---------------------------------------------------------- */
@@ -53,6 +59,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: var(--nav-height); /* anchors are not hidden under the sticky navbar */
 }
 
 body {
@@ -64,6 +71,7 @@ body {
   font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.7;
+  overflow-wrap: break-word; /* long words never overflow on narrow screens */
 }
 
 /* Main content grows so the footer stays at the bottom on short pages */
@@ -89,10 +97,14 @@ a:hover {
   text-decoration: underline;
 }
 
+/* height: auto keeps the ratio even when the <img> has width/height attributes */
 img {
   max-width: 100%;
+  height: auto;
   display: block;
 }
+
+/* 3. Accessibility helpers ------------------------------------------------- */
 
 /* Visible focus ring for keyboard users */
 :focus-visible {
@@ -100,7 +112,34 @@ img {
   outline-offset: 3px;
 }
 
-/* 3. Layout helpers -------------------------------------------------------- */
+/* "Skip to content" link (added by js/layout.js): hidden until focused with Tab */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  z-index: 200;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--bg-dark);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+  text-decoration: none;
+}
+
+/* Holds reusable SVG icons (<symbol>) without taking up space */
+.svg-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* 4. Layout helpers -------------------------------------------------------- */
 .container {
   width: 100%;
   max-width: var(--max-width);
@@ -108,7 +147,12 @@ img {
   padding: 0 1.5rem;
 }
 
-/* Small monospace label, e.g. "// about me" */
+/* Same space below the content on every inner page */
+main.container {
+  padding-bottom: 4rem;
+}
+
+/* Small monospace label, e.g. "// about.html" */
 .label {
   font-family: var(--font-mono);
   font-size: 0.85rem;
@@ -116,7 +160,7 @@ img {
   letter-spacing: 0.03em;
 }
 
-/* 4. Buttons --------------------------------------------------------------- */
+/* 5. Buttons --------------------------------------------------------------- */
 .btn {
   display: inline-block;
   padding: 0.7rem 1.4rem;
@@ -125,12 +169,12 @@ img {
   font-family: var(--font-mono);
   font-size: 0.95rem;
   font-weight: 600;
-  transition: background 0.2s, color 0.2s, transform 0.2s;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
 }
 
 .btn:hover {
   text-decoration: none;
-  transform: translateY(-2px);
+  transform: translateY(var(--lift));
 }
 
 /* Filled button: main action */
@@ -155,7 +199,8 @@ img {
   color: var(--bg-dark);
 }
 
-/* 5. Navbar ---------------------------------------------------------------- */
+/* 6. Navbar ---------------------------------------------------------------- */
+/* Sticky: stays at the top of the screen while scrolling */
 .navbar {
   position: sticky;
   top: 0;
@@ -182,7 +227,7 @@ img {
   text-decoration: none;
 }
 
-/* Little colored bracket around the logo text */
+/* Colored brackets around the logo text */
 .nav-logo span {
   color: var(--purple);
 }
@@ -212,17 +257,35 @@ img {
   border-bottom-color: var(--accent);
 }
 
-/* Hamburger button: hidden on desktop */
+/* Hamburger button: hidden on desktop, shown in section 11 */
 .nav-toggle {
   display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;  /* comfortable touch target */
+  height: 44px;
   background: none;
   border: none;
+  border-radius: var(--radius);
   color: var(--text);
   cursor: pointer;
-  padding: 0.25rem;
 }
 
-/* 6. Footer ---------------------------------------------------------------- */
+.nav-toggle:hover {
+  color: var(--accent);
+}
+
+/* The button holds two icons; only one is shown at a time */
+.nav-toggle .icon-close,
+.nav-toggle[aria-expanded="true"] .icon-open {
+  display: none;
+}
+
+.nav-toggle[aria-expanded="true"] .icon-close {
+  display: block;
+}
+
+/* 7. Footer ---------------------------------------------------------------- */
 .footer {
   background: var(--bg-dark);
   border-top: 1px solid var(--card);
@@ -261,12 +324,87 @@ img {
   height: 24px;
 }
 
-/* 7. Scroll reveal ----------------------------------------------------------
+/* 8. Shared page components ------------------------------------------------ */
+
+/* Page heading (About, Projects) */
+.page-header {
+  padding: 3.5rem 0 2rem;
+}
+
+.page-header h1 {
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  margin: 0.5rem 0 0.75rem;
+}
+
+.page-header p {
+  max-width: 620px;
+}
+
+/* Card */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 1.75rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-top: 3px solid var(--accent);
+}
+
+.card .label {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+.card h2 {
+  font-size: 1.3rem;
+  margin-bottom: 1rem;
+}
+
+.card p + p {
+  margin-top: 0.75rem;
+}
+
+/* Small tags (skills, tools): cyan by default, purple as a second group */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin-top: 1.25rem;
+}
+
+.tag {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+}
+
+.tag-purple {
+  border-color: var(--purple);
+  color: var(--purple);
+}
+
+/* 9. Hover lift -------------------------------------------------------------
+   Add class="lift" to any card or row: on hover it rises and its border
+   brightens. The border color comes from --lift-color (accent by default). */
+.lift {
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lift:hover {
+  transform: translateY(var(--lift));
+  border-color: var(--lift-color, var(--accent));
+}
+
+/* 10. Scroll reveal ---------------------------------------------------------
    Add data-reveal to an element to fade it in when it scrolls into view.
    The hidden state only applies once js/reveal.js adds .reveal-ready to <html>,
    so content stays visible if JavaScript does not run.
-   It animates the `translate` property (not `transform`), so hover effects
-   that use `transform` still work on revealed elements. */
+   It animates the `translate` property (not `transform`), so the hover lift,
+   which uses `transform`, still works on revealed elements. */
 .reveal-ready [data-reveal]:not(.is-visible) {
   opacity: 0;
 }
@@ -287,85 +425,9 @@ img {
   }
 }
 
-/* Users who ask for less motion get no animations at all */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
+/* 11. Responsive ----------------------------------------------------------- */
 
-  .reveal-ready [data-reveal]:not(.is-visible) {
-    opacity: 1;
-  }
-}
-
-/* 8. Shared page components ------------------------------------------------
-   Used by the About and Projects pages. */
-/* Page heading ------------------------------------------------------------- */
-.page-header {
-  padding: 3.5rem 0 2rem;
-}
-
-.page-header h1 {
-  font-size: clamp(2rem, 5vw, 2.8rem);
-  margin: 0.5rem 0 0.75rem;
-}
-
-.page-header p {
-  max-width: 620px;
-}
-
-/* Card --------------------------------------------------------------------- */
-.card {
-  background: var(--card);
-  border-radius: var(--radius);
-  padding: 1.75rem;
-  border-top: 3px solid var(--accent);
-}
-
-.card .label {
-  display: block;
-  margin-bottom: 0.35rem;
-}
-
-.card h2 {
-  font-size: 1.3rem;
-  margin-bottom: 1rem;
-}
-
-.card p + p {
-  margin-top: 0.75rem;
-}
-
-/* Small tags (skills, tools) ----------------------------------------------- */
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  list-style: none;
-  margin-top: 1.25rem;
-}
-
-.tag {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid var(--cyan);
-  color: var(--cyan);
-}
-
-/* Second tag color */
-.tag-purple {
-  border-color: var(--purple);
-  color: var(--purple);
-}
-
-/* Shared components on small screens */
+/* Tablets and phones */
 @media (max-width: 800px) {
   .page-header {
     padding-top: 2.5rem;
@@ -376,13 +438,13 @@ img {
   }
 }
 
-/* Responsive: mobile navbar ------------------------------------------------ */
+/* Phones: hamburger menu and centered footer */
 @media (max-width: 700px) {
   .nav-toggle {
     display: flex;
   }
 
-  /* Links become a dropdown panel under the navbar */
+  /* Links become a dropdown panel under the navbar, opened by js/layout.js */
   .nav-links {
     display: none;
     position: absolute;
@@ -412,5 +474,36 @@ img {
   .footer .container {
     flex-direction: column;
     text-align: center;
+  }
+}
+
+/* Small phones: a bit less side padding */
+@media (max-width: 400px) {
+  .container {
+    padding: 0 1rem;
+  }
+}
+
+/* 12. Reduced motion --------------------------------------------------------
+   Users who ask for less motion get no animations and no hover lift. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal-ready [data-reveal]:not(.is-visible) {
+    opacity: 1;
+  }
+
+  .lift:hover,
+  .btn:hover {
+    transform: none;
   }
 }
