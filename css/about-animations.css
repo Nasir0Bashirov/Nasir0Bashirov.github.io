@@ -1,0 +1,163 @@
+/* ==========================================================================
+   about-animations.css — scroll animations for the About page's Plain view
+   Works with js/about-animations.js.
+
+   Everything is scoped to .about-grid (the Plain view), so the same
+   sections shown inside City mode's modal are never touched.
+   The page is complete without JavaScript: anything that starts hidden
+   only does so under html.about-anim, a class the script adds (and never
+   adds when the visitor prefers reduced motion).
+
+   Sections:
+     1. Section reveal
+     2. Heading underline
+     3. Skill tags
+     4. Achievement rows and the medal shine
+     5. Stats strip
+     6. Hover and focus lift
+     7. Reduced motion
+   ========================================================================== */
+
+/* 1. Section reveal -----------------------------------------------------------
+   Each section fades in and slides up a little the first time it scrolls
+   into view. `translate` is animated (not `transform`), so the hover lift,
+   which uses `transform`, still works afterwards.
+   Once a part has played, the script marks it .is-done: the animation is
+   dropped (the end state is the normal look), so switching to City mode
+   and back never replays it. */
+.about-anim .about-grid > section:not(.is-shown) {
+  opacity: 0;
+}
+
+.about-anim .about-grid > section.is-shown:not(.is-done) {
+  animation: about-section-in 0.55s ease-out both;
+}
+
+@keyframes about-section-in {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+}
+
+/* 2. Heading underline ----------------------------------------------------------
+   A short accent line under each heading. It sits in the heading's bottom
+   margin (absolutely placed), so it adds no height. Without the animation
+   it is simply there; with it, it draws from left to right. */
+.about-grid h2 {
+  position: relative;
+}
+
+.about-grid h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -0.45rem;
+  width: 2.75rem;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--cyan));
+  transform-origin: left center;
+}
+
+.about-anim .about-grid > section.is-shown:not(.is-done) h2::after {
+  animation: underline-draw 0.6s ease-out 0.25s both;
+}
+
+@keyframes underline-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* 3. Skill tags ------------------------------------------------------------------
+   Pop in one after another (--i is each tag's position, set by the script):
+   11 tags x 30 ms + 0.3 s each = the whole group in about 0.6 s. */
+.about-anim .about-grid > section:not(.is-shown) .tag {
+  opacity: 0;
+}
+
+.about-anim .about-grid > section.is-shown:not(.is-done) .tag {
+  animation: tag-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 30ms + 0.2s);
+}
+
+@keyframes tag-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+/* 4. Achievement rows ---------------------------------------------------------------
+   Each row slides in from the left when it scrolls into view; rows that
+   appear together go one by one (--row-delay, set by the script). */
+.about-anim .about-grid .achievement:not(.is-shown) {
+  opacity: 0;
+}
+
+.about-anim .about-grid .achievement.is-shown:not(.is-done) {
+  animation: row-in 0.45s ease-out both;
+  animation-delay: var(--row-delay, 0ms);
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    translate: -26px 0;
+  }
+}
+
+/* Gold rows: one shine sweeps across the medal after the row arrives.
+   The script adds a light band inside the medal's SVG, masked to the
+   medal's own shape; it waits off to the left until .is-shining. */
+.medal-shine {
+  transform: translateX(-14px);
+}
+
+.about-anim .about-grid .achievement.is-shining .medal-shine {
+  animation: medal-shine 0.9s ease-in-out both;
+  animation-delay: calc(var(--row-delay, 0ms) + 0.45s);
+}
+
+@keyframes medal-shine {
+  to {
+    transform: translateX(30px);
+  }
+}
+
+/* 5. Stats strip ---------------------------------------------------------------------
+   The numbers count up (js); fixed-width digits keep the text from wobbling. */
+.about-grid .stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 6. Hover and focus lift --------------------------------------------------------------
+   Like the Projects page: cards rise a little and their border brightens.
+   (Achievement rows already lift on hover through .lift in main.css;
+   here they also do it when something inside them has keyboard focus.) */
+.about-grid > .card {
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.about-grid > .card:hover,
+.about-grid > .card:focus-within {
+  transform: translateY(var(--lift));
+  border-color: var(--accent);
+}
+
+.about-grid .achievement:focus-within {
+  transform: translateY(var(--lift));
+  border-color: var(--lift-color, var(--accent));
+}
+
+/* 7. Reduced motion ----------------------------------------------------------------------
+   main.css already stops every animation and transition, and the script
+   never hides anything or counts. Here: no lift, only the brighter border. */
+@media (prefers-reduced-motion: reduce) {
+  .about-grid > .card:hover,
+  .about-grid > .card:focus-within,
+  .about-grid .achievement:focus-within {
+    transform: none;
+  }
+}

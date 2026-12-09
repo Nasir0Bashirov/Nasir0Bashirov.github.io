@@ -18,6 +18,10 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/about.css">
   <link rel="stylesheet" href="css/city.css">
+  <link rel="stylesheet" href="css/about-animations.css">
+
+  <!-- Plain view scroll animations: loaded here so they are ready before the page is drawn -->
+  <script src="js/about-animations.js"></script>
 </head>
 <body>
   <!-- Navbar is filled in by js/layout.js ("About" is marked active automatically) -->
@@ -133,13 +137,13 @@
 
         <!-- Stats strip -->
         <ul class="stats">
-          <li class="stat" data-reveal><span class="stat-value">5+</span><span class="label">years</span></li>
-          <li class="stat" data-reveal><span class="stat-value">9+</span><span class="label">medals</span></li>
-          <li class="stat" data-reveal><span class="stat-value">ICPC</span><span class="label">semifinalist</span></li>
+          <li class="stat"><span class="stat-value">5+</span><span class="label">years</span></li>
+          <li class="stat"><span class="stat-value">9+</span><span class="label">medals</span></li>
+          <li class="stat"><span class="stat-value">ICPC</span><span class="label">semifinalist</span></li>
         </ul>
 
         <ul class="achievement-list">
-          <li class="achievement lift tier-gold featured" data-reveal>
+          <li class="achievement lift tier-gold featured">
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -150,7 +154,7 @@
             </div>
             <span class="badge">2nd place · First Award</span>
           </li>
-          <li class="achievement lift tier-honor" data-reveal>
+          <li class="achievement lift tier-honor">
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -160,7 +164,7 @@
             </div>
             <span class="badge">Honorable Mention</span>
           </li>
-          <li class="achievement lift tier-bronze" data-reveal>
+          <li class="achievement lift tier-bronze">
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -170,7 +174,7 @@
             </div>
             <span class="badge"><span class="text-bronze">Bronze medal</span></span>
           </li>
-          <li class="achievement lift tier-gold" data-reveal>
+          <li class="achievement lift tier-gold">
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -181,7 +185,7 @@
             </div>
             <span class="badge"><span class="text-gold">Gold ×2</span> · <span class="text-silver">Silver ×2</span></span>
           </li>
-          <li class="achievement lift tier-gold" data-reveal>
+          <li class="achievement lift tier-gold">
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -192,7 +196,7 @@
             </div>
             <span class="badge"><span class="text-gold">Gold</span> · <span class="text-bronze">Bronze</span></span>
           </li>
-          <li class="achievement lift tier-gold" data-reveal>
+          <li class="achievement lift tier-gold">
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -203,7 +207,7 @@
             </div>
             <span class="badge"><span class="text-gold">Gold</span> · <span class="text-bronze">Bronze</span></span>
           </li>
-          <li class="achievement lift tier-silver" data-reveal>
+          <li class="achievement lift tier-silver">
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -213,7 +217,7 @@
             </div>
             <span class="badge">2nd place</span>
           </li>
-          <li class="achievement lift tier-silver" data-reveal>
+          <li class="achievement lift tier-silver">
             <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
             <div class="achievement-main">
               <div class="achievement-title">
@@ -244,7 +248,6 @@
   <footer id="site-footer"></footer>
 
   <script src="js/layout.js"></script>
-  <script src="js/reveal.js"></script>
   <script src="js/city-data.js"></script>
   <script src="js/city-art.js"></script>
   <script src="js/rhythm.js"></script>
