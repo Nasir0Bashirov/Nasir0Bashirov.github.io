@@ -3,6 +3,12 @@
    Shared pieces (.page-header, .card, .tags) live in main.css.
    ========================================================================== */
 
+/* Team line under the heading: wider than the default 620px limit,
+   so all four names fit on one line on desktop */
+.page-header .team {
+  max-width: none;
+}
+
 /* List of project cards ---------------------------------------------------- */
 .project-list {
   display: grid;
