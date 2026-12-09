@@ -1,7 +1,5 @@
 /* ==========================================================================
-   city.js — "City mode": the About page as a small city-builder game
-   Building through a rhythm mini-game, coins, grades, citizen requests,
-   saving, keyboard support. The drawings come from js/city-art.js.
+   city.js — "City mode": the About page as a small street-building game
 
    How the About text is reused (it lives only once, in about.html):
    - City mode moves every About <section> into a hidden "vault" inside the
@@ -10,21 +8,22 @@
    - Plain view moves the sections back into .about-grid, in their original order.
    - Without JavaScript nothing happens, so the plain layout is always there.
 
-   How a building is built:
-   1. Pick an affordable building in the menu, then an empty tile (or drag it there).
-   2. The cost is paid, a construction site appears and the rhythm panel opens
-      (js/rhythm.js). Each hit adds a piece to the site.
-   3. When the track ends the building is finished, even with misses: the grade
-      becomes stars (shown on hover and on its menu card), coins are paid and
-      its content opens.
-      Esc cancels and refunds the coins.
+   How the game works:
+   1. A night street with 6 lots, built left to right in a fixed order
+      (the order of BUILDINGS in js/city-data.js). The next lot glows.
+   2. Clicking the glowing lot (or "Build next") starts the building's rhythm
+      track (js/rhythm.js). Each hit adds a piece to the building; it is
+      finished even with misses. Esc cancels.
+   3. The grade (S/A/B/C) earns coins, the score. The building's content opens.
+   4. The Town Hall is last: the street comes alive (the finale, played once)
+      and the Mayor's Office opens with the city records and a certificate.
 
-   How buildings are drawn:
-   - The tiles live in a grid turned into an isometric diamond with CSS
-     transforms. Buildings must stand upright, so they sit in a flat "overlay"
-     layer on top, positioned at the on-screen center of their tile.
-   - Each drawing (an inline SVG from js/city-art.js) is split into 5 pieces;
-     the construction site shows the faded drawing and lights up its pieces.
+   How the street is drawn:
+   - Everything on the street is placed in "street units": the street is
+     STREET_WIDTH units wide and CSS turns one unit into --u pixels, so the
+     street always fills the stage. On narrow screens --u has a minimum and
+     the street scrolls sideways inside the stage (never the page).
+   - Drawings come from js/city-art.js.
 
    Needs js/city-data.js, js/city-art.js and js/rhythm.js to be loaded first.
 
@@ -32,12 +31,12 @@
      1. Settings and state
      2. Helpers (storage, motion, lookups)
      3. Saving and loading
-     4. Stats (for the Town Hall certificate)
-     5. Building the city page
-     6. Drawing the state (menu, tiles, buildings, HUD, citizen)
-     7. Selecting a building and a tile
-     8. Constructing (rhythm game) and finishing
-     9. Drag and drop (desktop)
+     4. Score and stats
+     5. Street layout
+     6. Building the city page
+     7. Drawing the state (street, narrator, progress list, HUD)
+     8. Building (rhythm game) and finishing
+     9. Town Hall: finale and Mayor's Office
     10. Modal
     11. Reset, mute
     12. Switching between City mode and Plain view
@@ -48,19 +47,17 @@
 const VIEW_KEY = "about-view";   // localStorage: "city" or "plain"
 const SAVE_KEY = "city-save";    // localStorage: the saved city
 const MUTE_KEY = "city-muted";   // localStorage: "1" when sound is off
-const RISE_MS = 650;             // the "rise" animation runs this long before the modal opens
 const GRADE_STARS = { S: 4, A: 3, B: 2, C: 1 };
+const OPEN_DELAY_MS = 700;       // pause after a building is finished, before its content opens
+const FINALE_MS = 6200;          // length of the Town Hall finale
 
 const city = {
-  coins: CITY_CONFIG.startCoins,
-  placed: {},          // building id -> tile index
-  grades: {},          // building id -> "S" | "A" | "B" | "C" | "auto"
-  request: "school",   // building the citizen is asking for (null when done)
-  stats: { requestBonuses: 0, bestCombo: 0, perfects: 0 },
-  startedAt: null,     // time the first build finished (ms)
+  grades: {},          // finished building id -> "S" | "A" | "B" | "C" | "auto"
+  stats: { bestCombo: 0, perfects: 0 },
+  startedAt: null,     // time the first track started (ms)
   finishedAt: null,    // time the Town Hall was finished (ms)
-  selected: null,      // id picked in the menu, waiting for a tile
-  building: null,      // { id, tile, game } while a rhythm track is playing
+  finaleSeen: false,   // the finale plays once; afterwards the street is shown finished
+  building: null,      // { id, game } while a rhythm track is playing
   muted: false,
   els: {},             // element references, filled in at start-up
   modal: { open: false, borrowed: [], returnFocus: null },
@@ -91,30 +88,11 @@ function cityStorageSet(key, value) {
 const cityReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const getBuilding = (id) => BUILDINGS.find((b) => b.id === id);
-const isPlaced = (id) => Object.prototype.hasOwnProperty.call(city.placed, id);
-const tileCount = () => CITY_CONFIG.gridSize * CITY_CONFIG.gridSize;
+const isBuilt = (id) => Object.prototype.hasOwnProperty.call(city.grades, id);
 
-/** Id of the building on (or being built on) a tile, or undefined if it is empty. */
-function buildingOnTile(index) {
-  if (city.building && city.building.tile === index) return city.building.id;
-  return Object.keys(city.placed).find((id) => city.placed[id] === index);
-}
-
-/** The Town Hall is locked until every other building is placed. */
-function isLocked(building) {
-  return Boolean(building.finale) && !BUILDINGS.filter((b) => !b.finale).every((b) => isPlaced(b.id));
-}
-
-/** Can this building be picked right now? */
-function canBuild(building) {
-  return !city.building && !isPlaced(building.id) && !isLocked(building) && city.coins >= building.cost;
-}
-
-/** "row 2, column 3" for a tile index. */
-function tileName(index) {
-  const size = CITY_CONFIG.gridSize;
-  return `row ${Math.floor(index / size) + 1}, column ${(index % size) + 1}`;
-}
+/** The next building to build (the first unfinished one), or undefined when the city is done. */
+const nextBuilding = () => BUILDINGS.find((b) => !isBuilt(b.id));
+const isComplete = () => !nextBuilding();
 
 /** Reads a message to screen reader users. */
 function cityAnnounce(message) {
@@ -127,13 +105,11 @@ function cityAnnounce(message) {
 
 function saveCity() {
   cityStorageSet(SAVE_KEY, JSON.stringify({
-    coins: city.coins,
-    placed: city.placed,
     grades: city.grades,
-    request: city.request,
     stats: city.stats,
     startedAt: city.startedAt,
     finishedAt: city.finishedAt,
+    finaleSeen: city.finaleSeen,
   }));
 }
 
@@ -143,42 +119,34 @@ function loadCity() {
     const data = JSON.parse(cityStorageGet(SAVE_KEY) || "null");
     if (!data || typeof data !== "object") return;
 
-    const placed = {};
-    const usedTiles = new Set();
-    Object.entries(data.placed || {}).forEach(([id, index]) => {
-      const valid = getBuilding(id) && Number.isInteger(index) && index >= 0
-        && index < tileCount() && !usedTiles.has(index);
-      if (valid) {
-        placed[id] = index;
-        usedTiles.add(index);
-      }
-    });
-    city.placed = placed;
-
+    // Buildings are built in order, so only an unbroken run from the start counts
+    const saved = data.grades || {};
     const grades = {};
-    Object.entries(data.grades || {}).forEach(([id, grade]) => {
-      if (placed[id] !== undefined && (GRADE_STARS[grade] || grade === "auto")) grades[id] = grade;
-    });
+    for (const b of BUILDINGS) {
+      const grade = saved[b.id];
+      if (!GRADE_STARS[grade] && grade !== "auto") break;
+      grades[b.id] = grade;
+    }
     city.grades = grades;
 
-    const number = (value, fallback) => (Number.isFinite(value) && value >= 0 ? value : fallback);
-    city.coins = number(data.coins, CITY_CONFIG.startCoins);
-    city.startedAt = Number.isFinite(data.startedAt) ? data.startedAt : null;
-    city.finishedAt = Number.isFinite(data.finishedAt) ? data.finishedAt : null;
+    const number = (value) => (Number.isFinite(value) && value >= 0 ? value : 0);
     const stats = data.stats || {};
-    city.stats = {
-      requestBonuses: number(stats.requestBonuses, 0),
-      bestCombo: number(stats.bestCombo, 0),
-      perfects: number(stats.perfects, 0),
-    };
-    city.request = getBuilding(data.request) && !isPlaced(data.request) ? data.request : pickRequest();
+    city.stats = { bestCombo: number(stats.bestCombo), perfects: number(stats.perfects) };
+    city.startedAt = Number.isFinite(data.startedAt) ? data.startedAt : null;
+    city.finishedAt = isComplete() && Number.isFinite(data.finishedAt) ? data.finishedAt : null;
+    city.finaleSeen = isComplete() && data.finaleSeen === true;
   } catch (error) {
     /* broken save: start a fresh city */
   }
 }
 
-/* 4. Stats ------------------------------------------------------------------
-   Everything the Town Hall's "Key to the City" certificate shows (phase 4). */
+/* 4. Score and stats ------------------------------------------------------- */
+
+/** Coins are the score: each finished building earns coins for its grade. */
+const cityCoins = () =>
+  Object.values(city.grades).reduce((sum, grade) => sum + (CITY_CONFIG.gradeCoins[grade] || 0), 0);
+
+/** Everything the Town Hall's "Key to the City" certificate shows. */
 function cityStats() {
   const graded = Object.values(city.grades).filter((g) => GRADE_STARS[g]);
   const average = graded.length
@@ -194,8 +162,7 @@ function cityStats() {
 
   return {
     buildTimeMs: city.startedAt && city.finishedAt ? city.finishedAt - city.startedAt : null,
-    coinsLeft: city.coins,
-    requestBonuses: city.stats.requestBonuses,
+    coins: cityCoins(),
     averageGrade,       // "S" | "A" | "B" | "C", or null if every build used Auto-play
     bestCombo: city.stats.bestCombo,
     perfects: city.stats.perfects,
@@ -203,7 +170,57 @@ function cityStats() {
   };
 }
 
-/* 5. Building the city page ------------------------------------------------ */
+/** 125000 -> "2 min 5 s" */
+function formatDuration(ms) {
+  if (ms === null) return "—";
+  const seconds = Math.round(ms / 1000);
+  const minutes = Math.floor(seconds / 60);
+  return minutes ? `${minutes} min ${seconds % 60} s` : `${seconds} s`;
+}
+
+/* 5. Street layout -----------------------------------------------------------
+   All numbers are street units (see the top of this file). From the bottom:
+   the road, the sidewalk, then the buildings standing on the back of the sidewalk. */
+const STREET = {
+  margin: 22,     // empty space at both ends
+  gap: 34,        // space between two lots (a tree or bench and a lamp go here)
+  sky: 46,        // sky above the tallest building
+  sidewalk: 12,
+  road: 26,
+};
+
+/** Lot positions, left to right: { id, x, w, h } */
+const LOTS = (() => {
+  let x = STREET.margin;
+  return BUILDINGS.map((b) => {
+    const { w, h } = CityArt.SIZES[b.id];
+    const lot = { id: b.id, x, w, h };
+    x += w + STREET.gap;
+    return lot;
+  });
+})();
+
+const lastLot = LOTS[LOTS.length - 1];
+const STREET_WIDTH = lastLot.x + lastLot.w + STREET.margin;
+const STREET_HEIGHT = STREET.sky + Math.max(...LOTS.map((l) => l.h)) + STREET.sidewalk + STREET.road;
+const GROUND = STREET.road + STREET.sidewalk; // where buildings stand, from the bottom
+
+/** Inline style that places an element on the street: left, bottom and width in units. */
+const at = (x, bottom, w, h) =>
+  `left: calc(var(--u) * ${x}); bottom: calc(var(--u) * ${bottom}); width: calc(var(--u) * ${w});`
+  + (h ? ` height: calc(var(--u) * ${h});` : "");
+
+/** Where the narrator stands for a lot: just right of it, with the speech bubble
+    over the empty lots that follow. For the last lot (nothing follows) they
+    stand on its left and the bubble covers the lot itself, which is still empty. */
+function narratorSpot(id) {
+  const index = LOTS.findIndex((l) => l.id === id);
+  const lot = LOTS[index];
+  const x = index < LOTS.length - 1 ? lot.x + lot.w + 6 : lot.x - 24;
+  return { x, space: STREET_WIDTH - x - 4 };
+}
+
+/* 6. Building the city page ------------------------------------------------ */
 
 /** Title and hint. */
 function cityHeaderHTML() {
@@ -211,24 +228,25 @@ function cityHeaderHTML() {
     <header class="city-header">
       <span class="label">// city.exe</span>
       <h2 id="city-title">Build My City</h2>
-      <p>Pick a building and place it to learn about me.</p>
+      <p>Build the street from left to right. Each building is a short rhythm track.</p>
     </header>`;
 }
 
-/** HUD bar: coins, building count, progress, mute, reset and skip. */
+/** HUD bar: coins (the score), building count, progress, Build next, sound, reset and skip. */
 function hudHTML() {
   const total = BUILDINGS.length;
   return `
     <div class="city-hud" aria-label="City status">
       <p class="hud-item hud-coins">
         <span class="coin" aria-hidden="true"></span>
-        <strong data-coins>${city.coins}</strong> coins
+        <strong data-coins>0</strong> coins
       </p>
       <p class="hud-item">Buildings: <strong data-built>0</strong> / ${total}</p>
-      <div class="hud-progress" role="progressbar" aria-label="Buildings placed"
+      <div class="hud-progress" role="progressbar" aria-label="Buildings finished"
            aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="0">
         <span class="hud-progress-fill" style="width: 0%"></span>
       </div>
+      <button class="btn btn-primary hud-build" type="button" data-action="build-next"></button>
       <div class="hud-actions">
         <button class="hud-mute" type="button" data-action="mute" aria-pressed="false">Sound: on</button>
         <button class="hud-reset" type="button" data-action="reset">Reset city</button>
@@ -237,44 +255,73 @@ function hudHTML() {
     </div>`;
 }
 
-/** Stage: the citizen, the isometric ground (tile buttons) and the building overlay. */
-function gridHTML() {
-  const size = CITY_CONFIG.gridSize;
-  const tiles = [];
-  for (let i = 0; i < size * size; i += 1) {
-    tiles.push(`<button class="tile" type="button" data-tile="${i}"></button>`);
-  }
+/** The street: sky, skyline, lots, street furniture, people, car, narrator. */
+function streetHTML() {
+  const lots = LOTS.map((lot) => `
+    <button class="lot" type="button" data-lot="${lot.id}" style="${at(lot.x, GROUND, lot.w, lot.h)}">
+      <span class="lot-art"></span>
+      <span class="lot-marker" aria-hidden="true">Build</span>
+      <span class="lot-tag" aria-hidden="true"></span>
+    </button>`).join("");
+
+  // Between two lots: a tree or a bench at the back, a lamp at the front right
+  const furniture = LOTS.slice(0, -1).map((lot, i) => {
+    const gapStart = lot.x + lot.w;
+    const back = i % 2 === 0
+      ? `<span class="street-item tree" style="${at(gapStart + 4, GROUND, 18)} --i: ${i}">${CityArt.tree()}</span>`
+      : `<span class="street-item bench" style="${at(gapStart + 5, GROUND + 1, 16)} --i: ${i}">${CityArt.bench()}</span>`;
+    const lamp = `<span class="street-item lamp" style="${at(gapStart + STREET.gap - 9, STREET.road + 1, 8)} --i: ${i}">${CityArt.lamp()}</span>`;
+    return back + lamp;
+  }).join("");
+
+  // Finale: a few people on the sidewalk, a car that parks by the Town Hall, fireworks
+  const peopleSpots = [[LOTS[0].x + 44, "#7dcfff"], [LOTS[2].x + 24, "#ff9e64"], [LOTS[3].x + 40, "#9ece6a"], [LOTS[4].x + 30, "#bb9af7"]];
+  const people = peopleSpots.map(([x, color], i) =>
+    `<span class="street-item person" style="${at(x, STREET.road + 2, 5)} --i: ${i}">${CityArt.person(color)}</span>`).join("");
+  const car = `<span class="street-item car" style="${at(lastLot.x - 8, 5, 30)}">${CityArt.car()}</span>`;
+  const fireworkColors = ["#e0af68", "#bb9af7", "#7dcfff", "#9ece6a", "#ff9e64"];
+  const fireworks = fireworkColors.map((color, i) => {
+    const x = LOTS[i].x + LOTS[i].w / 2 - 27 + (i % 2 ? 14 : -6);
+    const bottom = STREET_HEIGHT - 56 - (i % 2) * 10;
+    return `<span class="street-item firework" style="${at(x, bottom, 54)} --i: ${i}">${CityArt.firework(color)}</span>`;
+  }).join("");
+
   return `
     <div class="city-stage">
-      <div class="city-sky" aria-hidden="true"></div>
-      <div class="citizen" data-citizen>
-        <span class="citizen-person" aria-hidden="true"></span>
-        <p class="citizen-bubble" data-citizen-text></p>
-      </div>
-      <div class="iso-wrap" style="--size: ${size}">
-        <div class="iso-grid" role="group" aria-label="City ground, ${size} by ${size} tiles">
-          ${tiles.join("")}
+      <div class="street-scroll" data-street-scroll>
+        <div class="street" data-street
+             style="--street-w: ${STREET_WIDTH}; --street-h: ${STREET_HEIGHT}; --road: ${STREET.road}; --sidewalk: ${STREET.sidewalk};">
+          <div class="street-sky" aria-hidden="true"></div>
+          <span class="street-moon" aria-hidden="true" style="${at(LOTS[0].x + 52, STREET_HEIGHT - 34, 18)}"></span>
+          <div class="street-skyline" aria-hidden="true" style="${at(0, GROUND, STREET_WIDTH, 56)}">${CityArt.skyline(STREET_WIDTH, 56)}</div>
+          <div class="street-ground" aria-hidden="true"></div>
+          <div class="street-decor" aria-hidden="true">${fireworks}${furniture}</div>
+          <div class="street-lots" role="group" aria-label="Street, ${LOTS.length} building lots from left to right">${lots}</div>
+          <div class="street-decor" aria-hidden="true">${people}${car}</div>
+          <div class="narrator" data-narrator>
+            <span class="narrator-person" aria-hidden="true"></span>
+            <p class="narrator-bubble" data-narrator-text></p>
+          </div>
         </div>
-        <div class="city-overlay" data-overlay></div>
       </div>
     </div>`;
 }
 
-/** Build menu: one card per building (sidebar on desktop, bottom bar on mobile). */
-function buildMenuHTML() {
+/** Progress list: every building with its preview, name and status. */
+function progressHTML() {
   const items = BUILDINGS.map((b) => `
     <li>
       <button class="build-item" type="button" data-building="${b.id}">
         <span class="build-icon" aria-hidden="true">${CityArt.draw(b.id)}</span>
         <span class="build-name">${b.name}</span>
-        <span class="build-cost"></span>
+        <span class="build-status"></span>
       </button>
     </li>`).join("");
 
   return `
     <aside class="build-menu" aria-labelledby="build-menu-title">
-      <h3 id="build-menu-title" class="label">// build menu</h3>
-      <ul class="build-list">${items}</ul>
+      <h3 id="build-menu-title" class="label">// progress</h3>
+      <ol class="build-list">${items}</ol>
     </aside>`;
 }
 
@@ -306,8 +353,8 @@ function buildCity(root) {
       ${hudHTML()}
       <div class="rhythm-mount" data-rhythm-mount hidden></div>
       <div class="city-layout">
-        ${gridHTML()}
-        ${buildMenuHTML()}
+        ${streetHTML()}
+        ${progressHTML()}
       </div>
       ${modalHTML()}
       <div class="city-vault" data-vault hidden></div>
@@ -325,230 +372,181 @@ function buildCityToggle(pageHeader) {
   return pageHeader.querySelector(".view-toggle");
 }
 
-/* 6. Drawing the state ----------------------------------------------------- */
+/* 7. Drawing the state ----------------------------------------------------- */
 
-/** Updates every menu card: price/state text, greyed out, selected, draggable. */
+/** Grade stars ("auto" for Auto-play). */
+function starsHTML(grade) {
+  if (grade === "auto") return '<span class="stars is-auto">auto</span>';
+  const filled = GRADE_STARS[grade] || 0;
+  if (!filled) return "";
+  return `<span class="stars" data-grade="${grade}">${"★".repeat(filled)}${"☆".repeat(4 - filled)}</span>`;
+}
+
+/** The lot element of a building. */
+const lotEl = (id) => city.els.street.querySelector(`[data-lot="${id}"]`);
+
+/** Updates every lot: built, being built, next (glows) or locked. */
+function renderStreet() {
+  const next = nextBuilding();
+  LOTS.forEach(({ id }) => {
+    const b = getBuilding(id);
+    const lot = lotEl(id);
+    const built = isBuilt(id);
+    const building = Boolean(city.building) && city.building.id === id;
+    const isNext = !built && !building && Boolean(next) && next.id === id;
+
+    lot.classList.toggle("is-built", built);
+    lot.classList.toggle("is-building", building);
+    lot.classList.toggle("is-next", isNext && !city.building);
+    lot.classList.toggle("is-locked", !built && !building && !isNext);
+
+    // The drawing is added when building starts and stays once built
+    const art = lot.querySelector(".lot-art");
+    if ((built || building) && !art.firstChild) art.innerHTML = CityArt.draw(id);
+    if (!built && !building) art.innerHTML = "";
+
+    lot.querySelector(".lot-tag").innerHTML = built ? `${b.name} ${starsHTML(city.grades[id])}` : b.name;
+
+    let label;
+    if (built) {
+      const grade = city.grades[id];
+      label = `${b.name}${GRADE_STARS[grade] ? `, grade ${grade}` : ""}. Open`;
+    } else if (building) label = `${b.name}, being built`;
+    else if (isNext) label = `Build the ${b.name}`;
+    else label = `${b.name}, locked`;
+    lot.setAttribute("aria-label", label);
+    // Greyed-out lots stay focusable (aria-disabled), so keyboard users still hear why
+    const usable = !city.building && (built || isNext);
+    lot.setAttribute("aria-disabled", String(!usable));
+  });
+
+  // The finished street: lamps on, trees, people... (shown still; the finale animates it once)
+  city.els.street.classList.toggle("is-complete", isComplete());
+}
+
+/** The citizen on the sidewalk introduces the next building. */
+function renderNarrator() {
+  const { narrator, narratorText } = city.els;
+  const next = nextBuilding();
+  narrator.hidden = !next;
+  if (!next) return;
+
+  const spot = narratorSpot(next.id);
+  narrator.style.left = `calc(var(--u) * ${spot.x})`;
+  narrator.style.setProperty("--space", spot.space);
+  narratorText.textContent = next.intro;
+  // While a track plays the bubble would cover the construction site
+  narrator.classList.toggle("is-quiet", Boolean(city.building));
+}
+
+/** Updates every progress list card: done (✓), next, locked. */
 function renderMenu() {
+  const next = nextBuilding();
   BUILDINGS.forEach((b) => {
     const item = city.els.root.querySelector(`[data-building="${b.id}"]`);
-    const placed = isPlaced(b.id);
-    const locked = isLocked(b);
-    const affordable = city.coins >= b.cost;
-    const selected = city.selected === b.id;
+    const done = isBuilt(b.id);
+    const isNext = !done && Boolean(next) && next.id === b.id;
+    const building = Boolean(city.building) && city.building.id === b.id;
 
     let status;
-    if (placed) status = "Built";
-    else if (city.building && city.building.id === b.id) status = "Building…";
-    else if (locked) status = "Locked";
-    else status = b.cost === 0 ? "Free" : `${b.cost} coins`;
+    if (done) status = `<span class="build-check" aria-hidden="true">✓</span> Done ${starsHTML(city.grades[b.id])}`;
+    else if (building) status = "Building…";
+    else if (isNext) status = "Next";
+    else status = "Locked";
 
-    // A built card also shows the grade stars from its track
-    item.querySelector(".build-cost").innerHTML = placed ? `${status} ${starsHTML(city.grades[b.id])}` : status;
-    item.classList.toggle("is-built", placed);
-    item.classList.toggle("is-locked", !placed && locked);
-    item.classList.toggle("is-unaffordable", !placed && !locked && !affordable);
-    item.classList.toggle("is-selected", selected);
-    item.classList.toggle("is-requested", city.request === b.id && !placed);
+    item.querySelector(".build-status").innerHTML = status;
+    item.classList.toggle("is-done", done);
+    item.classList.toggle("is-next", isNext);
+    item.classList.toggle("is-locked", !done && !isNext);
 
-    // Greyed-out cards stay focusable (aria-disabled) so keyboard users can still reach them
-    const usable = (placed && !city.building) || canBuild(b);
+    const usable = !city.building && (done || isNext);
     item.setAttribute("aria-disabled", String(!usable));
-    item.setAttribute("aria-pressed", String(selected));
-    item.draggable = canBuild(b);
+    if (isNext) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
 
-    let label = `${b.name}, ${status}`;
-    if (placed) {
+    let label = b.name;
+    if (done) {
       const grade = city.grades[b.id];
-      if (grade && grade !== "auto") label += `, grade ${grade}`;
-      label += ", open";
-    }
-    else if (!locked && !affordable) label += ", not enough coins";
-    if (city.request === b.id && !placed) label += ", requested by a citizen";
+      label += `, done${GRADE_STARS[grade] ? `, grade ${grade}` : ""}. Open`;
+    } else if (building) label += ", being built";
+    else if (isNext) label += ", next. Build it";
+    else label += ", locked";
     item.setAttribute("aria-label", label);
   });
 }
 
-/** Updates every tile: label, and whether it is a valid spot for the selected building. */
-function renderTiles() {
-  const selecting = Boolean(city.selected);
-  city.els.root.querySelectorAll(".tile").forEach((tile) => {
-    const index = Number(tile.dataset.tile);
-    const id = buildingOnTile(index);
-    tile.classList.toggle("is-occupied", Boolean(id));
-    tile.classList.toggle("is-valid", selecting && !id);
-    if (id) {
-      tile.setAttribute("aria-label", `${getBuilding(id).name}, ${tileName(index)}. Open`);
-    } else if (selecting) {
-      tile.setAttribute("aria-label", `Place ${getBuilding(city.selected).name} on ${tileName(index)}`);
-    } else {
-      tile.setAttribute("aria-label", `Empty tile, ${tileName(index)}`);
-    }
-  });
-}
-
-/** Moves an overlay element to the on-screen center of a tile. */
-function positionOnTile(el, index) {
-  const overlayBox = city.els.overlay.getBoundingClientRect();
-  const tileBox = city.els.root.querySelector(`[data-tile="${index}"]`).getBoundingClientRect();
-  el.style.left = `${tileBox.left + tileBox.width / 2 - overlayBox.left}px`;
-  el.style.top = `${tileBox.top + tileBox.height / 2 - overlayBox.top}px`;
-  // Buildings further down the diamond are drawn in front
-  const size = CITY_CONFIG.gridSize;
-  el.style.zIndex = String(Math.floor(index / size) + (index % size) + 1);
-}
-
-/** Star rating shown under a finished building. */
-function starsHTML(grade) {
-  if (grade === "auto") return '<span class="building-stars is-auto">auto</span>';
-  const filled = GRADE_STARS[grade] || 0;
-  if (!filled) return "";
-  const stars = "★".repeat(filled) + "☆".repeat(4 - filled);
-  return `<span class="building-stars" data-grade="${grade}">${stars}</span>`;
-}
-
-/** Draws (or re-positions) the placed buildings and the construction site. */
-function renderBuildings() {
-  const { overlay } = city.els;
-
-  Object.entries(city.placed).forEach(([id, index]) => {
-    let el = overlay.querySelector(`[data-placed="${id}"]`);
-    if (!el) {
-      const b = getBuilding(id);
-      el = document.createElement("div");
-      el.className = `city-building building-${id}`;
-      el.dataset.placed = id;
-      el.setAttribute("aria-hidden", "true"); // the tile button underneath is the accessible control
-      // The drawing stands on the tile; the name and stars show below it on hover/focus
-      el.innerHTML = `
-        <span class="building-art">${CityArt.draw(id)}</span>
-        <span class="building-tag">
-          <span class="building-label">${b.name}</span>
-          ${starsHTML(city.grades[id])}
-        </span>`;
-      overlay.appendChild(el);
-    }
-    positionOnTile(el, index);
-  });
-
-  const site = overlay.querySelector("[data-site]");
-  if (site && city.building) positionOnTile(site, city.building.tile);
-
-  // Remove buildings that are no longer placed (after a reset)
-  overlay.querySelectorAll("[data-placed]").forEach((el) => {
-    if (!isPlaced(el.dataset.placed)) el.remove();
-  });
-}
-
-/** Updates coins, building count and progress bar. */
+/** Updates coins, building count, progress bar and the Build next button. */
 function renderHud() {
   const { root } = city.els;
-  const built = Object.keys(city.placed).length;
+  const built = Object.keys(city.grades).length;
   const total = BUILDINGS.length;
+  const next = nextBuilding();
 
-  root.querySelector("[data-coins]").textContent = city.coins;
+  root.querySelector("[data-coins]").textContent = cityCoins();
   root.querySelector("[data-built]").textContent = built;
   root.querySelector(".hud-progress").setAttribute("aria-valuenow", built);
   root.querySelector(".hud-progress-fill").style.width = `${(built / total) * 100}%`;
+
+  const build = root.querySelector("[data-action=build-next]");
+  if (city.building) build.textContent = "Building…";
+  else build.textContent = next ? `Build next: ${next.name}` : "Visit the Town Hall";
+  build.disabled = Boolean(city.building);
 
   const mute = root.querySelector("[data-action=mute]");
   mute.setAttribute("aria-pressed", String(city.muted));
   mute.textContent = city.muted ? "Sound: off" : "Sound: on";
 }
 
-/** The citizen's speech bubble. The first request (the School) is the tutorial. */
-function renderCitizen() {
-  const text = city.els.citizenText;
-  const nothingBuilt = Object.keys(city.placed).length === 0;
-  const b = getBuilding(city.request);
-
-  if (!b) text.textContent = "Thank you! This city feels like home.";
-  else if (nothingBuilt && b.id === "school") text.textContent = "Hi! Start here: could we get a School? It's free.";
-  else {
-    const article = /^[AEIOU]/i.test(b.name) ? "an" : "a";
-    text.textContent = `Could we get ${article} ${b.name} next? (+${CITY_CONFIG.requestBonus} bonus)`;
-  }
-}
-
 function renderCity() {
+  renderStreet();
+  renderNarrator();
   renderMenu();
-  renderTiles();
-  renderBuildings();
   renderHud();
-  renderCitizen();
 }
 
-/* 7. Selecting a building and a tile --------------------------------------- */
-
-/** Picks the citizen's next request: an unbuilt building, affordable ones first. */
-function pickRequest() {
-  const open = BUILDINGS.filter((b) => !isPlaced(b.id) && !isLocked(b));
-  if (open.length === 0) return null;
-  const affordable = open.filter((b) => city.coins >= b.cost && !b.finale);
-  const pool = affordable.length ? affordable : open;
-  return pool[Math.floor(Math.random() * pool.length)].id;
+/** On narrow screens: scrolls the street so the next lot (and the narrator) are in view. */
+function scrollToNext({ smooth = false } = {}) {
+  const scroller = city.els.streetScroll;
+  if (scroller.scrollWidth <= scroller.clientWidth) return;
+  const next = nextBuilding();
+  const left = next
+    ? Math.min(lotEl(next.id).offsetLeft, city.els.narrator.offsetLeft) - 12
+    : scroller.scrollWidth;
+  scroller.scrollTo({ left, behavior: smooth && !cityReducedMotion() ? "smooth" : "auto" });
 }
 
-/** Clicking a menu card: open a built one, select a buildable one, or cancel. */
-function handleMenuClick(id) {
+/* 8. Building (rhythm game) and finishing ---------------------------------- */
+
+/** Clicking a lot or a progress card: open a finished building, build the next one. */
+function handleBuildingClick(id) {
   if (city.building) return; // a track is playing
   const b = getBuilding(id);
-
-  if (isPlaced(id)) {
+  if (isBuilt(id)) {
     openBuilding(id);
     return;
   }
-  if (isLocked(b)) {
-    cityAnnounce(`${b.name} unlocks when the other buildings are built.`);
+  const next = nextBuilding();
+  if (next && next.id === id) {
+    startBuild(id);
     return;
   }
-  if (city.coins < b.cost) {
-    cityAnnounce(`Not enough coins for the ${b.name}. You have ${city.coins}, it costs ${b.cost}.`);
-    return;
-  }
-
-  // Tapping the selected building again cancels
-  city.selected = city.selected === id ? null : id;
-  renderMenu();
-  renderTiles();
-  if (city.selected) cityAnnounce(`${b.name} selected. Choose an empty tile to build it.`);
+  cityAnnounce(`${b.name} is locked. Build the ${next.name} first.`);
 }
 
-/** Clicking a tile: start building the selected building, or open the building on it. */
-function handleTileClick(index) {
-  if (city.building) return;
-  const id = buildingOnTile(index);
-  if (id) {
-    openBuilding(id);
-    return;
-  }
-  if (city.selected) startBuild(city.selected, index);
-}
-
-/* 8. Constructing ---------------------------------------------------------- */
-
-/** Pays, puts up a construction site and starts the building's rhythm track. */
-function startBuild(id, index) {
+/** Starts the rhythm track of the next building; its lot becomes a construction site. */
+function startBuild(id) {
+  const next = nextBuilding();
+  if (city.building || !next || next.id !== id) return;
   const b = getBuilding(id);
-  if (!canBuild(b) || buildingOnTile(index) !== undefined) return;
 
   closeModal({ restoreFocus: false });
-  city.coins -= b.cost;
-  city.selected = null;
-  city.building = { id, tile: index, game: null };
-
-  // Construction site: the building's drawing, faded out; its 5 pieces
-  // (foundation, walls, windows, roof, details) appear as the notes are hit
-  const site = document.createElement("div");
-  site.className = `city-site building-${id}`;
-  site.dataset.site = id;
-  site.setAttribute("aria-hidden", "true");
-  site.innerHTML = `
-    <span class="building-art">${CityArt.draw(id)}</span>
-    <span class="building-tag"><span class="building-label">${b.name}</span></span>`;
-  city.els.overlay.appendChild(site);
+  if (!city.startedAt) city.startedAt = Date.now();
+  city.building = { id, game: null };
   renderCity();
+  scrollToNext({ smooth: true });
 
-  // Rhythm panel above the city
+  // Rhythm panel above the street
+  const lot = lotEl(id);
   const mount = city.els.rhythmMount;
   mount.hidden = false;
   city.building.game = Rhythm.start({
@@ -556,156 +554,188 @@ function startBuild(id, index) {
     building: b,
     muted: city.muted,
     reducedMotion: cityReducedMotion(),
-    onProgress: (hits, total) => updateSite(site, hits, total),
+    onProgress: (hits, total) => updateSite(lot, hits, total),
     onFinish: (result) => finishBuild(result),
     onCancel: () => cancelBuild(),
   });
   mount.scrollIntoView({ behavior: cityReducedMotion() ? "auto" : "smooth", block: "start" });
 }
 
-/** Shows as many building pieces as the hits so far allow (spread evenly). */
-function updateSite(site, hits, total) {
-  const pieces = CityArt.PIECES.map((p) => site.querySelector(`[data-piece="${p}"]`));
+/** Lights up as many building pieces as the hits so far allow (spread evenly). */
+function updateSite(lot, hits, total) {
+  const pieces = CityArt.PIECES.map((p) => lot.querySelector(`[data-piece="${p}"]`));
   const shown = Math.ceil((hits / total) * pieces.length);
-  pieces.forEach((piece, i) => piece.classList.toggle("is-built", i < shown));
+  pieces.forEach((piece, i) => piece && piece.classList.toggle("is-built", i < shown));
 }
 
-/** Removes the rhythm panel and the construction site. */
-function clearConstruction() {
+/** Removes the rhythm panel. */
+function closeRhythm() {
   const mount = city.els.rhythmMount;
   mount.hidden = true;
   mount.innerHTML = "";
-  city.els.overlay.querySelector("[data-site]")?.remove();
 }
 
-/** Esc or Cancel during a track: refund the coins and remove the site. */
+/** Esc or Cancel during a track: the lot goes back to empty. */
 function cancelBuild() {
   const current = city.building;
   if (!current) return;
-  const b = getBuilding(current.id);
-  city.coins += b.cost;
   city.building = null;
-  clearConstruction();
+  closeRhythm();
   renderCity();
-  cityAnnounce(`Building cancelled. ${b.cost} coins refunded.`);
-  const tile = city.els.root.querySelector(`[data-tile="${current.tile}"]`);
-  tile?.focus({ preventScroll: true });
+  cityAnnounce(`Building the ${getBuilding(current.id).name} was cancelled.`);
+  lotEl(current.id).focus({ preventScroll: true });
 }
 
-/** The track ended: finish the building, pay coins, then show its content. */
+/** The track ended: the building is finished, its grade earns coins, then its content opens. */
 function finishBuild(result) {
-  const { id, tile } = city.building;
+  const { id } = city.building;
   const b = getBuilding(id);
   city.building = null;
-  clearConstruction();
+  closeRhythm();
 
-  // Coins: base reward + grade bonus (not for Auto-play) + request bonus
-  const gradeBonus = result.autoplay ? 0 : CITY_CONFIG.gradeBonus[result.grade] || 0;
-  const matchedRequest = city.request === id;
-  const requestBonus = matchedRequest ? CITY_CONFIG.requestBonus : 0;
-  city.coins += b.reward + gradeBonus + requestBonus;
-
-  city.placed[id] = tile;
-  city.grades[id] = result.autoplay ? "auto" : result.grade;
+  const grade = result.autoplay ? "auto" : result.grade;
+  const earned = CITY_CONFIG.gradeCoins[grade] || 0;
+  city.grades[id] = grade;
   if (!result.autoplay) {
     city.stats.bestCombo = Math.max(city.stats.bestCombo, result.bestCombo);
     city.stats.perfects += result.counts.perfect;
   }
-  if (matchedRequest) city.stats.requestBonuses += 1;
-  if (!city.startedAt) city.startedAt = Date.now();
   if (b.finale) city.finishedAt = Date.now();
-  if (matchedRequest || isPlaced(city.request) || !city.request) city.request = pickRequest();
 
   saveCity();
   renderCity();
 
-  // Rise, coin popups, and the Town Hall glow if it just unlocked
   const reduced = cityReducedMotion();
-  const el = city.els.overlay.querySelector(`[data-placed="${id}"]`);
-  if (!reduced) el.classList.add("is-rising");
-  const earned = b.reward + gradeBonus;
-  if (earned > 0) showCoinPopup(el, `+${earned} coins`, 0, reduced);
-  if (requestBonus) showCoinPopup(el, `+${requestBonus} request bonus`, 1, reduced);
+  const lot = lotEl(id);
+  if (!reduced) {
+    lot.classList.add("just-built");
+    lot.addEventListener("animationend", () => lot.classList.remove("just-built"), { once: true });
+  }
+  showCoinPopup(lot, `+${earned} coins`, reduced);
 
-  // (it unlocks right after the fifth building, so this runs once)
-  BUILDINGS.filter((x) => x.finale && !isPlaced(x.id) && !isLocked(x)).forEach((x) => {
-    const item = city.els.root.querySelector(`[data-building="${x.id}"]`);
-    item.classList.add("just-unlocked");
-    item.addEventListener("animationend", () => item.classList.remove("just-unlocked"), { once: true });
-  });
-
+  const next = nextBuilding();
   let message = `${b.name} finished.`;
   message += result.autoplay ? " Auto-play, not graded." : ` Grade ${result.grade}.`;
-  message += ` Plus ${earned + requestBonus} coins. You have ${city.coins} coins.`;
+  message += ` Plus ${earned} coins, ${cityCoins()} in total.`;
+  if (next) message += ` Next: the ${next.name}.`;
   cityAnnounce(message);
 
-  city.els.root.querySelector(`[data-tile="${tile}"]`).focus({ preventScroll: true });
-  setTimeout(() => openBuilding(id), reduced ? 0 : RISE_MS);
+  lot.focus({ preventScroll: true });
+  if (b.finale) {
+    playFinale();
+    return;
+  }
+  scrollToNext({ smooth: true });
+  setTimeout(() => openBuilding(id), reduced ? 0 : OPEN_DELAY_MS);
 }
 
-/** Floating text (e.g. "+15 coins") above a building. `row` stacks several popups. */
-function showCoinPopup(buildingEl, text, row, reduced) {
-  if (reduced) return; // the HUD already shows the new total
+/** Floating "+N coins" above a lot (the HUD shows the new total anyway). */
+function showCoinPopup(lot, text, reduced) {
+  if (reduced) return;
   const popup = document.createElement("span");
   popup.className = "coin-popup";
   popup.setAttribute("aria-hidden", "true");
   popup.textContent = text;
-  popup.style.left = buildingEl.style.left;
-  popup.style.top = `calc(${buildingEl.style.top} - ${row * 1.3}rem)`;
-  popup.style.animationDelay = `${row * 0.25}s`;
-  city.els.overlay.appendChild(popup);
+  lot.appendChild(popup);
   popup.addEventListener("animationend", () => popup.remove(), { once: true });
 }
 
-/** Opens a building's modal with its About sections. */
+/** Opens a finished building's modal: its About sections, or the Mayor's Office. */
 function openBuilding(id) {
   const b = getBuilding(id);
-  if (b.finale) {
-    // The Mayor's Office is built in phase 4
-    openModal(b.name, { html: '<p class="city-note">TOWNHALL_TEXT</p>' });
-    return;
-  }
-  openModal(b.name, { sections: b.sections });
+  if (b.finale) openOffice();
+  else openModal(b.name, { sections: b.sections });
 }
 
-/* 9. Drag and drop (desktop) ----------------------------------------------- */
-function setupDragAndDrop() {
-  const { root } = city.els;
+/* 9. Town Hall: finale and Mayor's Office ---------------------------------- */
 
-  root.addEventListener("dragstart", (event) => {
-    const item = event.target.closest("[data-building]");
-    if (!item || !canBuild(getBuilding(item.dataset.building))) {
-      event.preventDefault();
-      return;
-    }
-    event.dataTransfer.setData("text/plain", item.dataset.building);
-    event.dataTransfer.effectAllowed = "copy";
-    city.selected = item.dataset.building; // highlights the valid tiles while dragging
-    renderMenu();
-    renderTiles();
-  });
+/**
+ * The street comes alive once: lamps light up one by one, trees and benches
+ * appear, people walk in, a car drives up and parks, windows glow, fireworks.
+ * The animations live in css/city.css under .street.is-celebrating; without it
+ * (on later visits, or with reduced motion) the same street is shown still.
+ */
+function playFinale() {
+  const { street } = city.els;
+  city.finaleSeen = true;
+  saveCity();
+  scrollToNext({ smooth: true });
 
-  root.addEventListener("dragover", (event) => {
-    const tile = event.target.closest(".tile");
-    if (tile && city.selected && buildingOnTile(Number(tile.dataset.tile)) === undefined) {
-      event.preventDefault(); // allows dropping here
-      event.dataTransfer.dropEffect = "copy";
-    }
-  });
+  if (cityReducedMotion()) {
+    openOffice();
+    return;
+  }
+  street.classList.add("is-celebrating");
+  setTimeout(() => {
+    street.classList.remove("is-celebrating");
+    if (isComplete() && !city.modal.open) openOffice();
+  }, FINALE_MS);
+}
 
-  root.addEventListener("drop", (event) => {
-    const tile = event.target.closest(".tile");
-    if (!tile) return;
-    event.preventDefault();
-    const id = event.dataTransfer.getData("text/plain") || city.selected;
-    if (id) startBuild(id, Number(tile.dataset.tile));
-  });
+/** The Town Hall's modal: City Records, Notice Board and the Key to the City. */
+function officeHTML() {
+  const stats = cityStats();
+  const githubLink = document.querySelector("#site-footer a[href*='github.com']");
+  const githubUrl = githubLink ? githubLink.href : "https://github.com";
 
-  // Dropped outside the grid: keep the selection, so tapping a tile still works
-  root.addEventListener("dragend", () => {
-    renderMenu();
-    renderTiles();
-  });
+  const records = BUILDINGS.map((b) => {
+    const content = `
+      <span class="record-icon" aria-hidden="true">${CityArt.draw(b.id)}</span>
+      <span class="record-text">
+        <span class="record-name">${b.name} ${starsHTML(city.grades[b.id])}</span>
+        <span class="record-line">${b.highlight}</span>
+      </span>`;
+    // Every line reopens its building, except the Town Hall (this is its page)
+    return b.finale
+      ? `<li><div class="record">${content}</div></li>`
+      : `<li><button class="record" type="button" data-open="${b.id}">${content}</button></li>`;
+  }).join("");
+
+  const notices = TOWN_HALL.notices.map((n) => `
+    <li>
+      <a class="notice" href="projects.html">
+        <span class="notice-pin" aria-hidden="true"></span>
+        <strong>${n.title}</strong>
+        <span>${n.line}</span>
+      </a>
+    </li>`).join("");
+
+  const stat = (name, value) => `<div><dt>${name}</dt><dd>${value}</dd></div>`;
+
+  return `
+    <div class="office">
+      <section class="office-block" aria-labelledby="office-records">
+        <h4 id="office-records" class="label">// city records</h4>
+        <ul class="records">${records}</ul>
+      </section>
+
+      <section class="office-block" aria-labelledby="office-notices">
+        <h4 id="office-notices" class="label">// notice board</h4>
+        <ul class="notices">${notices}</ul>
+      </section>
+
+      <section class="certificate" aria-labelledby="office-key">
+        <p class="label">// key to the city</p>
+        <h4 id="office-key">Honorary Citizen</h4>
+        <p class="certificate-text">${TOWN_HALL.text}</p>
+        <dl class="certificate-stats">
+          ${stat("Build time", formatDuration(stats.buildTimeMs))}
+          ${stat("Coins", stats.coins)}
+          ${stat("Average grade", stats.averageGrade || "—")}
+          ${stat("Best combo", stats.bestCombo)}
+          ${stat("Perfect hits", stats.perfects)}
+        </dl>
+        <p class="certificate-rating">${stats.rating}</p>
+        <div class="certificate-actions">
+          <a class="btn btn-primary" href="${githubUrl}" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+          <button class="btn btn-outline" type="button" data-action="rebuild">Rebuild the city</button>
+        </div>
+      </section>
+    </div>`;
+}
+
+function openOffice() {
+  openModal("Mayor's Office", { html: officeHTML() });
 }
 
 /* 10. Modal ---------------------------------------------------------------- */
@@ -713,6 +743,8 @@ function setupDragAndDrop() {
 /** Opens the modal with an HTML string and/or About sections borrowed from the vault. */
 function openModal(title, { html = "", sections = [] } = {}) {
   const { modal, modalBody, modalTitle } = city.els;
+  // Opening from inside the modal (a City Records line) keeps the original focus target
+  const returnFocus = city.modal.open ? city.modal.returnFocus : document.activeElement;
   if (city.modal.open) closeModal({ restoreFocus: false });
 
   modalTitle.textContent = title;
@@ -722,7 +754,7 @@ function openModal(title, { html = "", sections = [] } = {}) {
   city.modal.borrowed = sections.map((id) => document.getElementById(id)).filter(Boolean);
   city.modal.borrowed.forEach((section) => modalBody.appendChild(section));
 
-  city.modal.returnFocus = document.activeElement;
+  city.modal.returnFocus = returnFocus;
   city.modal.open = true;
   modal.hidden = false;
   modalBody.scrollTop = 0;
@@ -743,19 +775,12 @@ function closeModal({ restoreFocus = true } = {}) {
   city.modal.open = false;
   document.body.classList.remove("city-modal-open");
   const target = city.modal.returnFocus;
-  if (restoreFocus && target && document.contains(target)) target.focus();
+  if (restoreFocus && target && document.contains(target)) target.focus({ preventScroll: true });
 }
 
-/** Esc closes the modal (or cancels a selection); Tab stays inside the open modal.
-    While a track plays, js/rhythm.js handles Esc itself (cancel and refund). */
+/** Esc closes the modal; Tab stays inside the open modal.
+    While a track plays, js/rhythm.js handles Esc itself (cancel). */
 function handleCityKeys(event) {
-  if (event.key === "Escape" && !city.modal.open && city.selected) {
-    city.selected = null;
-    renderMenu();
-    renderTiles();
-    cityAnnounce("Selection cancelled.");
-    return;
-  }
   if (!city.modal.open) return;
 
   if (event.key === "Escape") {
@@ -783,21 +808,20 @@ function handleCityKeys(event) {
 
 /* 11. Reset, mute ---------------------------------------------------------- */
 
-/** Clears the saved city and starts over with the starting coins. */
+/** Clears the saved city and starts over from the first lot. */
 function resetCity() {
   if (city.building) city.building.game.cancel();
   closeModal({ restoreFocus: false });
-  city.coins = CITY_CONFIG.startCoins;
-  city.placed = {};
   city.grades = {};
-  city.stats = { requestBonuses: 0, bestCombo: 0, perfects: 0 };
+  city.stats = { bestCombo: 0, perfects: 0 };
   city.startedAt = null;
   city.finishedAt = null;
-  city.selected = null;
-  city.request = "school"; // the tutorial request again
+  city.finaleSeen = false;
+  city.els.street.classList.remove("is-celebrating");
   cityStorageSet(SAVE_KEY, null);
   renderCity();
-  cityAnnounce(`City reset. You have ${city.coins} coins.`);
+  scrollToNext();
+  cityAnnounce(`City reset. Start with the ${BUILDINGS[0].name}.`);
 }
 
 /** Sound on/off. The game works the same without sound (the receptors pulse on the beat). */
@@ -832,9 +856,7 @@ function setCityView(view) {
   });
 
   cityStorageSet(VIEW_KEY, view);
-
-  // Positions can only be measured while the city is visible
-  if (isCity) renderBuildings();
+  if (isCity) scrollToNext(); // sizes can only be measured while the city is visible
 }
 
 /* 13. Start-up ------------------------------------------------------------- */
@@ -860,13 +882,15 @@ function initCity() {
     sections,
     toggle,
     vault: root.querySelector("[data-vault]"),
-    overlay: root.querySelector("[data-overlay]"),
+    street: root.querySelector("[data-street]"),
+    streetScroll: root.querySelector("[data-street-scroll]"),
+    narrator: root.querySelector("[data-narrator]"),
+    narratorText: root.querySelector("[data-narrator-text]"),
     rhythmMount: root.querySelector("[data-rhythm-mount]"),
     modal: root.querySelector("[data-modal]"),
     modalBody: root.querySelector("[data-modal-body]"),
     modalTitle: root.querySelector("#city-modal-title"),
     announcer: root.querySelector("[data-announcer]"),
-    citizenText: root.querySelector("[data-citizen-text]"),
   };
 
   // One click listener for the whole city
@@ -876,33 +900,20 @@ function initCity() {
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (action === "close-modal") return closeModal();
     if (action === "skip") return setCityView("plain");
-    if (action === "reset") return resetCity();
+    if (action === "reset" || action === "rebuild") return resetCity();
     if (action === "mute") return toggleMute();
+    if (action === "build-next") {
+      const next = nextBuilding();
+      return next ? startBuild(next.id) : openOffice();
+    }
 
-    const item = event.target.closest("[data-building]");
-    if (item) return handleMenuClick(item.dataset.building);
+    const record = event.target.closest("[data-open]");
+    if (record) return openBuilding(record.dataset.open);
 
-    // A tall building covers the tiles behind it, so a click on the drawing opens it
-    // (keyboard users use the tile button underneath instead)
-    const drawn = event.target.closest("[data-placed]");
-    if (drawn) return city.building ? undefined : openBuilding(drawn.dataset.placed);
-
-    const tile = event.target.closest(".tile");
-    if (tile) return handleTileClick(Number(tile.dataset.tile));
+    const target = event.target.closest("[data-lot], [data-building]");
+    if (target) return handleBuildingClick(target.dataset.lot || target.dataset.building);
     return undefined;
   });
-
-  setupDragAndDrop();
-
-  // A focused tile shows the name of the building standing on it
-  const showFocused = (event) => {
-    city.els.overlay.querySelectorAll(".is-focused").forEach((el) => el.classList.remove("is-focused"));
-    const tile = event.type === "focusin" ? event.target.closest(".tile") : null;
-    const id = tile && buildingOnTile(Number(tile.dataset.tile));
-    if (id) city.els.overlay.querySelector(`[data-placed="${id}"], [data-site="${id}"]`)?.classList.add("is-focused");
-  };
-  root.querySelector(".iso-grid").addEventListener("focusin", showFocused);
-  root.querySelector(".iso-grid").addEventListener("focusout", showFocused);
 
   toggle.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-view]");
@@ -911,14 +922,9 @@ function initCity() {
 
   document.addEventListener("keydown", handleCityKeys);
 
-  // Buildings follow their tiles when the stage changes size (window resize, rotation)
-  new ResizeObserver(() => {
-    if (!root.hidden) renderBuildings();
-  }).observe(root.querySelector(".city-stage"));
-
+  renderCity();
   // City mode is the default; a saved "plain" choice wins
   setCityView(cityStorageGet(VIEW_KEY) === "plain" ? "plain" : "city");
-  renderCity();
 }
 
 initCity();

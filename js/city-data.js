@@ -1,31 +1,26 @@
 /* ==========================================================================
-   city-data.js — settings and building list for City mode (About page)
-   Edit this file to change costs, rewards, music, phrases or highlight lines.
+   city-data.js — settings, buildings and notes for City mode (About page)
+   Edit this file to change the texts, the coins or the music.
    js/city.js and js/rhythm.js read it; nothing here runs on its own.
    ========================================================================== */
 
 /* Game settings */
 const CITY_CONFIG = {
-  gridSize: 5,        // the city is gridSize x gridSize tiles
-  startCoins: 10,     // coins the visitor starts with
-  requestBonus: 5,    // extra coins for building what the citizen asked for
-  // Extra coins on top of a building's reward, by rhythm grade.
-  // Grade C (and Auto-play) adds nothing, so the base rewards alone must
-  // never let the visitor get stuck: checked for every build order.
-  gradeBonus: { S: 6, A: 4, B: 2, C: 0 },
+  // Coins (the score) a finished building earns, by its rhythm grade.
+  // Auto-play is not graded and earns the same as a C.
+  gradeCoins: { S: 40, A: 30, B: 20, C: 10, auto: 10 },
 };
 
 /*
-  One entry per building, in build-menu order.
+  One entry per building, in build order: the street is built left to right
+  and each building unlocks when the one before it is finished.
     id        unique name, used in code and in localStorage
-    name      shown in the menu and as the modal title
-    icon      shown in the menu (replaced by drawn previews in phase 3)
-    cost      coins needed to start building it
-    reward    base coins given when it is finished (grade C)
+    name      shown in the progress list and as the modal title
+    intro     what the citizen says while this building is next (write your own)
     sections  ids of the About sections (in about.html) it shows, in order
     highlight one line for the Town Hall's "City Records" (write your own)
     phrase    shown like song lyrics during the track, one word per beat (write your own)
-    finale    true for the Town Hall: locked until all others are built
+    finale    true for the Town Hall: the last building, it opens the Mayor's Office
     track     the building's rhythm track (see js/rhythm.js):
       bpm        tempo, 90–120
       beats      length in beats, including a 4-beat count-in (10–12 seconds)
@@ -39,9 +34,7 @@ const BUILDINGS = [
   {
     id: "school",
     name: "School",
-    icon: "🏫",
-    cost: 0,
-    reward: 15,
+    intro: "INTRO_SCHOOL",
     sections: ["about-who", "about-education"],
     highlight: "HIGHLIGHT_SCHOOL",
     phrase: "PHRASE_SCHOOL",
@@ -50,9 +43,7 @@ const BUILDINGS = [
   {
     id: "workshop",
     name: "Workshop",
-    icon: "🔧",
-    cost: 10,
-    reward: 15,
+    intro: "INTRO_WORKSHOP",
     sections: ["about-skills"],
     highlight: "HIGHLIGHT_WORKSHOP",
     phrase: "PHRASE_WORKSHOP",
@@ -61,9 +52,7 @@ const BUILDINGS = [
   {
     id: "trophy-hall",
     name: "Trophy Hall",
-    icon: "🏆",
-    cost: 20,
-    reward: 20,
+    intro: "INTRO_TROPHY_HALL",
     sections: ["about-achievements"],
     highlight: "HIGHLIGHT_TROPHY_HALL",
     phrase: "PHRASE_TROPHY_HALL",
@@ -72,9 +61,7 @@ const BUILDINGS = [
   {
     id: "library",
     name: "Library",
-    icon: "📚",
-    cost: 15,
-    reward: 20,
+    intro: "INTRO_LIBRARY",
     sections: ["about-interests"],
     highlight: "HIGHLIGHT_LIBRARY",
     phrase: "PHRASE_LIBRARY",
@@ -83,9 +70,7 @@ const BUILDINGS = [
   {
     id: "observatory",
     name: "Observatory",
-    icon: "🔭",
-    cost: 25,
-    reward: 10,
+    intro: "INTRO_OBSERVATORY",
     sections: ["about-goals"],
     highlight: "HIGHLIGHT_OBSERVATORY",
     phrase: "PHRASE_OBSERVATORY",
@@ -94,9 +79,7 @@ const BUILDINGS = [
   {
     id: "town-hall",
     name: "Town Hall",
-    icon: "🏛️",
-    cost: 0,
-    reward: 0,
+    intro: "INTRO_TOWN_HALL",
     sections: [],
     highlight: "HIGHLIGHT_TOWN_HALL",
     phrase: "PHRASE_TOWN_HALL",
@@ -104,3 +87,14 @@ const BUILDINGS = [
     track: { bpm: 112, beats: 20, key: 62, scale: "major", seed: 67, halfBeats: 0.25, lead: "square", bass: "square" },
   },
 ];
+
+/* Town Hall: the Mayor's Office texts (write your own) */
+const TOWN_HALL = {
+  text: "TOWNHALL_TEXT", // shown on the "Key to the City" certificate
+  // Notice Board: one pinned note per project, each links to projects.html
+  notices: [
+    { title: "PROJECT_1_TITLE", line: "PROJECT_1_LINE" },
+    { title: "PROJECT_2_TITLE", line: "PROJECT_2_LINE" },
+    { title: "PROJECT_3_TITLE", line: "PROJECT_3_LINE" },
+  ],
+};
