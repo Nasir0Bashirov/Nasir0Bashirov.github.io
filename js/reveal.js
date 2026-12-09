@@ -2,7 +2,7 @@
    reveal.js — staggered fade-in on scroll
    Any element with the data-reveal attribute fades in the first time it
    scrolls into view. Elements that share a parent appear one after another
-   (a small delay per item). The styles live in css/main.css, section 7.
+   (a small delay per item). The styles live in css/main.css, section 10.
    ========================================================================== */
 
 const STAGGER_MS = 90; // delay between items in the same group
