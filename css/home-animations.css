@@ -1,0 +1,191 @@
+/* ==========================================================================
+   home-animations.css — animations for the Home page only (index.html)
+   Works with js/home-animations.js.
+
+   The page is complete without JavaScript: everything here that hides or
+   moves content only applies under html.home-anim, a class the script adds
+   (and never adds when the visitor prefers reduced motion).
+
+   Sections:
+     1. Starfield behind the hero
+     2. Entrance (fade in and slide up, one after another)
+     3. Glowing ring around the photo
+     4. Typewriter tagline
+     5. Buttons: lift and glow
+     6. Reduced motion
+   ========================================================================== */
+
+/* 1. Starfield ---------------------------------------------------------------
+   Two layers of tiny stars drawn with gradients (no images): ::before stays
+   still, ::after twinkles slowly. Kept faint so the text stays readable. */
+.hero {
+  position: relative;
+  isolation: isolate; /* the stars (z-index -1) stay inside the hero */
+}
+
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hero::before {
+  opacity: 0.45;
+  background-image:
+    radial-gradient(1.5px 1.5px at 6% 14%, var(--text), transparent),
+    radial-gradient(1px 1px at 17% 62%, var(--cyan), transparent),
+    radial-gradient(1px 1px at 29% 9%, var(--text), transparent),
+    radial-gradient(1.5px 1.5px at 38% 84%, var(--purple), transparent),
+    radial-gradient(1px 1px at 52% 22%, var(--text), transparent),
+    radial-gradient(1px 1px at 61% 71%, var(--cyan), transparent),
+    radial-gradient(1.5px 1.5px at 74% 11%, var(--text), transparent),
+    radial-gradient(1px 1px at 86% 48%, var(--purple), transparent),
+    radial-gradient(1px 1px at 93% 88%, var(--text), transparent),
+    radial-gradient(1px 1px at 3% 92%, var(--cyan), transparent);
+}
+
+.hero::after {
+  opacity: 0.55;
+  background-image:
+    radial-gradient(2px 2px at 11% 36%, var(--text), transparent),
+    radial-gradient(1.5px 1.5px at 44% 6%, var(--cyan), transparent),
+    radial-gradient(2px 2px at 68% 92%, var(--text), transparent),
+    radial-gradient(1.5px 1.5px at 81% 27%, var(--purple), transparent),
+    radial-gradient(2px 2px at 97% 63%, var(--text), transparent);
+  animation: stars-twinkle 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes stars-twinkle {
+  to {
+    opacity: 0.12;
+  }
+}
+
+/* 2. Entrance -----------------------------------------------------------------
+   Each part fades in and slides up a little, one after another; the last
+   one finishes at about 1 second. */
+.home-anim .hero-photo,
+.home-anim .hero-text .label,
+.home-anim .hero-text h1,
+.home-anim .hero-text .tagline,
+.home-anim .hero-text > p:not(.tagline),
+.home-anim .hero-buttons {
+  animation: home-enter 0.45s ease-out both;
+}
+
+.home-anim .hero-text .label   { animation-delay: 0.08s; }
+.home-anim .hero-text h1       { animation-delay: 0.16s; }
+.home-anim .hero-text .tagline { animation-delay: 0.26s; }
+.home-anim .hero-text > p:not(.tagline) { animation-delay: 0.36s; }
+.home-anim .hero-buttons       { animation-delay: 0.46s; }
+
+@keyframes home-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* 3. Glowing ring around the photo -------------------------------------------
+   A soft band of accent colors just outside the photo frame that slowly
+   turns. The mask cuts out the middle, so only the band outside the frame
+   shows. --ring-angle is registered so the browser can animate it. */
+@property --ring-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.hero-photo {
+  isolation: isolate; /* keeps the ring and outline behind the photo, also mid-animation */
+}
+
+.hero-photo::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  z-index: -1;
+  padding: 9px;
+  border-radius: calc(var(--radius) + 9px);
+  background: conic-gradient(from var(--ring-angle),
+    var(--accent), var(--purple), transparent 35%,
+    var(--cyan), var(--accent) 60%, transparent 80%, var(--accent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: blur(4px);
+  opacity: 0.85;
+  animation: ring-turn 10s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes ring-turn {
+  to {
+    --ring-angle: 360deg;
+  }
+}
+
+/* 4. Typewriter tagline --------------------------------------------------------
+   With the animation on, the three roles stay in the HTML for screen
+   readers (visually hidden) and a separate, aria-hidden line is typed.
+   That line is exactly one line tall from the start, so nothing jumps. */
+.home-anim .tagline .phrase,
+.home-anim .tagline .sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.home-anim .tagline {
+  height: 1.6em; /* one line (the tagline's line-height) */
+  white-space: nowrap;
+}
+
+.typed-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--purple);
+  animation: cursor-blink 1s steps(1) infinite;
+}
+
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* 5. Buttons: a slight lift and a soft glow on hover and keyboard focus ------- */
+.hero-buttons .btn {
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.hero-buttons .btn:hover,
+.hero-buttons .btn:focus-visible {
+  transform: translateY(var(--lift));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.hero-buttons .btn-outline:hover,
+.hero-buttons .btn-outline:focus-visible {
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--purple) 35%, transparent);
+}
+
+/* 6. Reduced motion ------------------------------------------------------------
+   main.css already stops every animation and transition. Here: no lift on
+   the buttons (the glow stays). The script never starts the entrance or the
+   typing, so the content and the full tagline show at once. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-buttons .btn:hover,
+  .hero-buttons .btn:focus-visible {
+    transform: none;
+  }
+}
