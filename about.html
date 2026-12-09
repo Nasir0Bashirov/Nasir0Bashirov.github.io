@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="About Nasir Bashirov: background, education, skills, achievements and goals.">
+  <title>Nasir Bashirov | About</title>
+
+  <!-- Fonts: JetBrains Mono (headings, labels) and Inter (body text) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Styles: shared first, then page-specific -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/about.css">
+</head>
+<body>
+  <!-- Navbar is filled in by js/layout.js ("About" is marked active automatically) -->
+  <header id="site-header"></header>
+
+  <!-- Medal icon, defined once and reused in every achievement row with <use> -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="icon-medal" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7.2 2h9.6L13.5 9h-3z"/>
+      <circle cx="12" cy="15" r="6"/>
+      <path d="M12 12.5l.8 1.7 1.8.2-1.3 1.2.4 1.8-1.7-.9-1.7.9.4-1.8-1.3-1.2 1.8-.2z" fill="currentColor" stroke="none"/>
+    </symbol>
+  </svg>
+
+  <main class="container">
+    <!-- Page heading -->
+    <section class="page-header">
+      <span class="label">// about.html</span>
+      <h1>About Me</h1>
+      <!-- PLACEHOLDER: one-line subtitle -->
+      <p>[Placeholder] One line about who you are.</p>
+    </section>
+
+    <div class="about-grid">
+      <!-- 1. Who I am -->
+      <section class="card card-wide">
+        <span class="label">01 // who-i-am</span>
+        <h2>Who I Am</h2>
+        <p>
+          I started learning to code in 5th grade, in informatics lessons, with ALPLogo, a simple
+          language where you give instructions to a turtle and it draws on the screen. Later I was
+          introduced to Python and started writing my own small programs, like a calculator and a
+          quiz game. Working on them made me realize programming is my passion.
+        </p>
+        <p>
+          One of the biggest turning points in my life happened almost by accident. In 6th grade I
+          only wanted to get better at programming, so my mother hired Etibar Seyidzade, one of the
+          best-known competitive programming tutors in Azerbaijan. Without really planning it, I
+          found myself preparing for the National Olympiad in Informatics, and I've followed that
+          path ever since.
+        </p>
+      </section>
+
+      <!-- 2. Education -->
+      <section class="card">
+        <span class="label">02 // education</span>
+        <h2>Education</h2>
+        <p>
+          I studied at Secondary School No. 23 in Sumgait. One of the people who influenced me most
+          was my informatics teacher, who pushed me to develop my talent and follow this path. I
+          always did well in math, physics and informatics, and I genuinely enjoyed them. I also
+          attended many informatics camps and training sessions organized by the Ministry of
+          Education, where I built my competitive programming skills. I also scored 1470 on the SAT.
+          My olympiad results later earned me a full scholarship to study Computer Science at ADA
+          University.
+        </p>
+      </section>
+
+      <!-- 3. Skills: cyan tags = technical, purple tags = spoken languages -->
+      <section class="card">
+        <span class="label">03 // skills</span>
+        <h2>Skills</h2>
+        <p>
+          The language I'm most proficient in is C++, which I use for competitive programming, and I
+          also write in Python. Years of contests trained me in algorithms and data structures, such
+          as graphs, greedy algorithms, dynamic programming, Fenwick trees and segment trees. I'm now
+          learning web development with HTML, CSS and JavaScript, and I use Git and VSCode for my
+          projects. Outside code, I speak Azerbaijani (native) and English (C1, IELTS 8.0).
+        </p>
+        <ul class="tags">
+          <li class="tag">C++</li>
+          <li class="tag">Python</li>
+          <li class="tag">Algorithms</li>
+          <li class="tag">Data Structures</li>
+          <li class="tag">HTML</li>
+          <li class="tag">CSS</li>
+          <li class="tag">JavaScript</li>
+          <li class="tag">Git</li>
+          <li class="tag">VSCode</li>
+          <li class="tag tag-purple">Azerbaijani (native)</li>
+          <li class="tag tag-purple">English (C1, IELTS 8.0)</li>
+        </ul>
+      </section>
+
+      <!-- 4. Interests and hobbies -->
+      <section class="card card-wide">
+        <span class="label">04 // interests</span>
+        <h2>Interests &amp; Hobbies</h2>
+        <p>
+          I'm fond of many things, but my favorite hobby is reading novels and comics. I've read a
+          lot of novels, some of them millions of words long, and I'm still reading more. Exploring
+          different worlds, characters and their stories has always felt magical to me. I also enjoy
+          playing games, watching movies and solving problems.
+        </p>
+      </section>
+
+      <!-- 5. Achievements
+           Each row gets a tier class (tier-gold / tier-silver / tier-bronze / tier-honor)
+           that colors its icon, left border and badge. "featured" makes a row bigger with a glow. -->
+      <section class="card card-wide">
+        <span class="label">05 // achievements</span>
+        <h2>Achievements</h2>
+        <p>
+          Competitive programming has been a big part of my academic life, both a hobby and a
+          purpose. I've devoted myself to it for over 5 years, and here are some of the results from
+          that journey:
+        </p>
+
+        <!-- Stats strip -->
+        <ul class="stats">
+          <li class="stat" data-reveal><span class="stat-value">5+</span><span class="label">years</span></li>
+          <li class="stat" data-reveal><span class="stat-value">6+</span><span class="label">medals</span></li>
+          <li class="stat" data-reveal><span class="stat-value">ICPC</span><span class="label">semifinalist</span></li>
+        </ul>
+
+        <ul class="achievement-list">
+          <li class="achievement tier-gold featured" data-reveal>
+            <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
+            <div class="achievement-main">
+              <div class="achievement-title">
+                <h3>ICPC Quarter-Finals (Azerbaijan)</h3>
+                <span class="year">2026</span>
+              </div>
+              <p>2nd place with my team (First Award); qualified for the semifinal</p>
+            </div>
+            <span class="badge">2nd place · First Award</span>
+          </li>
+          <li class="achievement tier-honor" data-reveal>
+            <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
+            <div class="achievement-main">
+              <div class="achievement-title">
+                <h3>European Junior Olympiad in Informatics (EJOI)</h3>
+                <span class="year">2023</span>
+              </div>
+            </div>
+            <span class="badge">Honorable Mention</span>
+          </li>
+          <li class="achievement tier-bronze" data-reveal>
+            <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
+            <div class="achievement-main">
+              <div class="achievement-title">
+                <h3>Info(1)Cup</h3>
+                <span class="year">2023</span>
+              </div>
+            </div>
+            <span class="badge"><span class="text-bronze">Bronze medal</span></span>
+          </li>
+          <li class="achievement tier-gold" data-reveal>
+            <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
+            <div class="achievement-main">
+              <div class="achievement-title">
+                <h3>National Olympiad in Informatics (Respublika Fənn Olimpiadası)</h3>
+                <span class="year">2023–2026</span>
+              </div>
+              <p>Gold in 2024 and 2026, Silver in 2023 and 2025</p>
+            </div>
+            <span class="badge"><span class="text-gold">Gold ×2</span> · <span class="text-silver">Silver ×2</span></span>
+          </li>
+          <li class="achievement tier-gold" data-reveal>
+            <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
+            <div class="achievement-main">
+              <div class="achievement-title">
+                <h3>Azercell Cup</h3>
+                <span class="year">2021–2022</span>
+              </div>
+              <p>Gold in 2022, Bronze in 2021</p>
+            </div>
+            <span class="badge"><span class="text-gold">Gold</span> · <span class="text-bronze">Bronze</span></span>
+          </li>
+          <li class="achievement tier-gold" data-reveal>
+            <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
+            <div class="achievement-main">
+              <div class="achievement-title">
+                <h3>Respublika Fənn Müsabiqələri</h3>
+                <span class="year">2021–2022</span>
+              </div>
+              <p>Gold in Physics (2022), Bronze in Informatics (2021)</p>
+            </div>
+            <span class="badge"><span class="text-gold">Gold</span> · <span class="text-bronze">Bronze</span></span>
+          </li>
+          <li class="achievement tier-silver" data-reveal>
+            <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
+            <div class="achievement-main">
+              <div class="achievement-title">
+                <h3>R.M. 90 Programming Competition</h3>
+              </div>
+              <p>Organized by the Innovation and Digital Development Agency</p>
+            </div>
+            <span class="badge">2nd place</span>
+          </li>
+          <li class="achievement tier-silver" data-reveal>
+            <svg class="medal" aria-hidden="true"><use href="#icon-medal"/></svg>
+            <div class="achievement-main">
+              <div class="achievement-title">
+                <h3>IDDA Cup</h3>
+              </div>
+              <p>Organized by the Innovation and Digital Development Agency</p>
+            </div>
+            <span class="badge">2nd place</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 6. Goals -->
+      <section class="card card-wide">
+        <span class="label">06 // goals</span>
+        <h2>Goals</h2>
+        <p>
+          My future goals are to become a skilled full-stack developer, learn AI and machine
+          learning, reach the ICPC World Finals, and become a Grandmaster on Codeforces. I hope to
+          work on meaningful projects that are both interesting to build and genuinely useful to
+          people.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer is filled in by js/layout.js -->
+  <footer id="site-footer"></footer>
+
+  <script src="js/layout.js"></script>
+  <script src="js/reveal.js"></script>
+</body>
+</html>

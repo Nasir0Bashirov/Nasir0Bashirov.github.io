@@ -8,6 +8,7 @@
      4. Buttons
      5. Navbar
      6. Footer
+     7. Scroll reveal animation (used with js/reveal.js)
    ========================================================================== */
 
 /* 1. Design tokens --------------------------------------------------------- */
@@ -23,6 +24,12 @@
   --purple: #bb9af7;    /* small highlights */
   --green: #9ece6a;     /* success */
   --orange: #ff9e64;    /* medals / awards */
+
+  /* Achievement tiers (About page) */
+  --gold: #e0af68;      /* gold / first award */
+  --silver: #a9b1d6;    /* silver / 2nd place */
+  --bronze: #ff9e64;    /* bronze */
+  --honor: #7dcfff;     /* honorable mention */
 
   /* Fonts */
   --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
@@ -251,6 +258,47 @@ img {
 .footer-icons svg {
   width: 24px;
   height: 24px;
+}
+
+/* 7. Scroll reveal ----------------------------------------------------------
+   Add data-reveal to an element to fade it in when it scrolls into view.
+   The hidden state only applies once js/reveal.js adds .reveal-ready to <html>,
+   so content stays visible if JavaScript does not run.
+   It animates the `translate` property (not `transform`), so hover effects
+   that use `transform` still work on revealed elements. */
+.reveal-ready [data-reveal]:not(.is-visible) {
+  opacity: 0;
+}
+
+.reveal-ready [data-reveal].is-visible {
+  animation: reveal-up 0.55s ease-out both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Users who ask for less motion get no animations at all */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal-ready [data-reveal]:not(.is-visible) {
+    opacity: 1;
+  }
 }
 
 /* Responsive: mobile navbar ------------------------------------------------ */
