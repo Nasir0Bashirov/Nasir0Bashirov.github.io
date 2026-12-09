@@ -1,0 +1,293 @@
+/* ==========================================================================
+   main.css — shared styles for every page
+   Theme: dark, inspired by Tokyo Night
+   Sections:
+     1. Design tokens (colors, fonts, sizes)
+     2. Reset & base elements
+     3. Layout helpers
+     4. Buttons
+     5. Navbar
+     6. Footer
+   ========================================================================== */
+
+/* 1. Design tokens --------------------------------------------------------- */
+:root {
+  /* Colors: defined once here, used everywhere via var() */
+  --bg: #1a1b26;        /* page background */
+  --bg-dark: #16161e;   /* navbar and footer */
+  --card: #24283b;      /* cards and panels */
+  --text: #c0caf5;      /* main text */
+  --muted: #565f89;     /* small labels only, never paragraphs */
+  --accent: #7aa2f7;    /* buttons, links, active nav item */
+  --cyan: #7dcfff;      /* small highlights */
+  --purple: #bb9af7;    /* small highlights */
+  --green: #9ece6a;     /* success */
+  --orange: #ff9e64;    /* medals / awards */
+
+  /* Fonts */
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Sizing */
+  --max-width: 1100px;
+  --radius: 10px;
+  --nav-height: 64px;
+}
+
+/* 2. Reset & base ---------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+/* Main content grows so the footer stays at the bottom on short pages */
+main {
+  flex: 1;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-mono);
+  line-height: 1.25;
+  color: var(--text);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* Visible focus ring for keyboard users */
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+/* 3. Layout helpers -------------------------------------------------------- */
+.container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+/* Small monospace label, e.g. "// about me" */
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+
+/* 4. Buttons --------------------------------------------------------------- */
+.btn {
+  display: inline-block;
+  padding: 0.7rem 1.4rem;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.btn:hover {
+  text-decoration: none;
+  transform: translateY(-2px);
+}
+
+/* Filled button: main action */
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg-dark);
+}
+
+.btn-primary:hover {
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+/* Outlined button: secondary action */
+.btn-outline {
+  background: transparent;
+  color: var(--accent);
+}
+
+.btn-outline:hover {
+  background: var(--accent);
+  color: var(--bg-dark);
+}
+
+/* 5. Navbar ---------------------------------------------------------------- */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg-dark);
+  border-bottom: 1px solid var(--card);
+}
+
+.navbar .container {
+  height: var(--nav-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-logo {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.nav-logo:hover {
+  text-decoration: none;
+}
+
+/* Little colored bracket around the logo text */
+.nav-logo span {
+  color: var(--purple);
+}
+
+.nav-links {
+  display: flex;
+  gap: 2rem;
+  list-style: none;
+}
+
+.nav-links a {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  color: var(--text);
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+}
+
+.nav-links a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* Current page link */
+.nav-links a.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* Hamburger button: hidden on desktop */
+.nav-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+/* 6. Footer ---------------------------------------------------------------- */
+.footer {
+  background: var(--bg-dark);
+  border-top: 1px solid var(--card);
+  padding: 1.5rem 0;
+}
+
+.footer .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.footer p {
+  font-size: 0.9rem;
+}
+
+.footer-icons {
+  display: flex;
+  gap: 1rem;
+}
+
+.footer-icons a {
+  color: var(--text);
+  display: flex;
+  transition: color 0.2s;
+}
+
+.footer-icons a:hover {
+  color: var(--accent);
+}
+
+.footer-icons svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Responsive: mobile navbar ------------------------------------------------ */
+@media (max-width: 700px) {
+  .nav-toggle {
+    display: flex;
+  }
+
+  /* Links become a dropdown panel under the navbar */
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: var(--nav-height);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 0;
+    background: var(--bg-dark);
+    border-bottom: 1px solid var(--card);
+  }
+
+  .nav-links.open {
+    display: flex;
+  }
+
+  .nav-links a {
+    display: block;
+    padding: 0.9rem 1.5rem;
+    border-bottom: none;
+  }
+
+  .nav-links a.active {
+    background: var(--card);
+  }
+
+  .footer .container {
+    flex-direction: column;
+    text-align: center;
+  }
+}

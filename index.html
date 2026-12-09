@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Nasir Bashirov's personal portfolio website.">
+  <title>Nasir Bashirov | Home</title>
+
+  <!-- Fonts: JetBrains Mono (headings, labels) and Inter (body text) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Styles: shared first, then page-specific -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/home.css">
+</head>
+<body>
+  <!-- Navbar is filled in by js/layout.js -->
+  <header id="site-header"></header>
+
+  <main>
+    <!-- Hero: photo on one side, intro on the other -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-photo">
+          <img src="assets/images/profile.jpg" alt="Portrait of Nasir Bashirov" width="354" height="472">
+        </div>
+
+        <div class="hero-text">
+          <span class="label">// hello, world</span>
+          <h1>Hi, I'm <span class="name">Nasir Bashirov</span></h1>
+          <!-- TODO (Nasir): rewrite these two paragraphs in your own words -->
+          <p>
+            I'm a student taking SITE 1101: Principles of Information Systems.
+            This website is my portfolio, and I built it with HTML, CSS and JavaScript.
+          </p>
+          <p>
+            Here you can read about my background and see the projects I worked on,
+            including Hour of Code and a robotics project.
+          </p>
+
+          <div class="hero-buttons">
+            <a href="about.html" class="btn btn-primary">About me</a>
+            <a href="projects.html" class="btn btn-outline">My projects</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer is filled in by js/layout.js -->
+  <footer id="site-footer"></footer>
+
+  <script src="js/layout.js"></script>
+</body>
+</html>
