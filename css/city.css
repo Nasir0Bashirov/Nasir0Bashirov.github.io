@@ -7,9 +7,12 @@
      3. City layout
      4. Header and HUD
      5. Stage: night sky and isometric grid
-     6. Build menu
-     7. Modal
-     8. Responsive
+     6. Placed buildings, idle details, coin popups
+     7. Build menu
+     8. Modal
+     9. Responsive
+    10. Citizen, construction site, stars
+    11. Rhythm panel
    ========================================================================== */
 
 /* 1. Hidden state -----------------------------------------------------------
@@ -17,8 +20,19 @@
 .about-grid[hidden],
 #city-root[hidden],
 .city-modal[hidden],
+.rhythm-mount[hidden],
 .city-vault {
   display: none !important;
+}
+
+/* Text only for screen readers (used for the aria-live announcements) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* 2. View toggle ----------------------------------------------------------- */
@@ -141,6 +155,7 @@
 }
 
 /* Reset and Skip look like small links */
+.hud-mute,
 .hud-reset,
 .hud-skip {
   min-height: 32px;
@@ -158,6 +173,7 @@
   color: var(--accent);
 }
 
+.hud-mute:hover,
 .hud-reset:hover,
 .hud-skip:hover {
   color: var(--cyan);
@@ -203,7 +219,10 @@
   place-items: center;
   /* Transforms don't take up layout space, so the height is set by hand:
      the flattened diamond is about 0.71 x the grid's side length tall */
-  height: calc(var(--tile) * var(--size) * 0.71 + 6rem);
+  height: calc(var(--tile) * var(--size) * 0.71 + 9rem);
+  /* Extra room at the top, so tall buildings at the back stay clear of
+     the citizen's speech bubble */
+  padding-top: 3rem;
 }
 
 /* The grid is a normal square grid, turned 45° and tilted to look isometric */
@@ -244,7 +263,212 @@
   outline-offset: -2px;
 }
 
-/* 6. Build menu ------------------------------------------------------------ */
+/* While a building is selected: empty tiles light up as valid spots */
+.tile.is-valid,
+.tile.is-valid:nth-child(n) {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--cyan) 28%, var(--card)),
+    color-mix(in srgb, var(--cyan) 12%, var(--bg)));
+  border-color: color-mix(in srgb, var(--cyan) 60%, transparent);
+  animation: tile-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes tile-pulse {
+  50% {
+    border-color: color-mix(in srgb, var(--cyan) 25%, transparent);
+  }
+}
+
+/* A little variety in the grass, so the ground doesn't look like a chessboard */
+.tile:nth-child(3n + 1) {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--green) 26%, var(--card)),
+    color-mix(in srgb, var(--green) 14%, var(--bg)));
+}
+
+.tile:nth-child(4n + 2) {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--green) 18%, var(--card)),
+    color-mix(in srgb, var(--cyan) 8%, var(--bg)));
+}
+
+/* A tile with a building on it: paved */
+.tile.is-occupied,
+.tile.is-occupied:nth-child(n) {
+  background: linear-gradient(135deg, #2c3047, #20233a);
+}
+
+/* 6. Placed buildings -------------------------------------------------------
+   The overlay covers the stage but is flat (not rotated), so buildings stand
+   upright. js/city.js sets each building's left/top to its tile's center. */
+.city-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* A building is a zero-size anchor on its tile's center. The drawing
+   (js/city-art.js, 100 x 120 units) is placed so that its footprint center
+   (50, 100) lands on that anchor: 1 unit = tile / 56.5, so the drawing is
+   1.77 tiles wide and its footprint matches the tile diamond. */
+.city-building,
+.city-site {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.building-art {
+  position: absolute;
+  left: calc(var(--tile) * -0.885);
+  top: calc(var(--tile) * -1.77);
+  width: calc(var(--tile) * 1.77);
+  pointer-events: none;
+}
+
+.building-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Only the painted shapes catch clicks, so the empty corners of a drawing
+   don't cover the tiles behind it */
+.city-building .building-art svg {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+
+/* Name and stars, centered just under the building */
+.building-tag {
+  position: absolute;
+  top: calc(var(--tile) * 0.2);
+  left: 0;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+/* Name and stars only show on hover or keyboard focus, so close
+   buildings don't cover each other with labels */
+.building-tag {
+  display: none;
+  padding: 0.1rem 0.5rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-dark) 90%, transparent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.building-label {
+  font-family: var(--font-mono);
+  font-size: clamp(0.6rem, calc(var(--tile) * 0.17), 0.75rem);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.city-building:hover,
+.city-building.is-focused,
+.city-site {
+  z-index: 60 !important; /* above its neighbours while the name shows */
+}
+
+.city-building:hover .building-tag,
+.city-building.is-focused .building-tag,
+.city-site .building-tag {
+  display: flex;
+}
+
+.city-building:hover .building-art svg {
+  filter: brightness(1.15);
+}
+
+/* Rise from the tile with a small bounce (only right after placing) */
+.city-building.is-rising .building-art {
+  animation: building-rise 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transform-origin: 50% 83%;
+}
+
+@keyframes building-rise {
+  from {
+    opacity: 0;
+    transform: translateY(30%) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Idle details (all switched off by the reduced-motion rule in main.css) */
+.art .flag {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: flag-wave 2.4s ease-in-out infinite;
+}
+
+@keyframes flag-wave {
+  50% {
+    transform: skewY(-8deg) scaleX(0.85);
+  }
+}
+
+.art .gear {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gear-turn 8s linear infinite;
+}
+
+@keyframes gear-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.art .star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-twinkle 2.2s ease-in-out infinite;
+}
+
+@keyframes star-twinkle {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+}
+
+/* "+N coins" that floats up and fades */
+.coin-popup {
+  position: absolute;
+  z-index: 100;
+  transform: translate(-50%, -100%);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--gold);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  animation: coin-float 1.1s ease-out forwards;
+}
+
+@keyframes coin-float {
+  from {
+    opacity: 0;
+    translate: 0 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -48px;
+  }
+}
+
+/* 7. Build menu ------------------------------------------------------------ */
 .build-menu {
   padding: 1rem;
   background: var(--card);
@@ -285,16 +509,29 @@
   transition: border-color 0.15s, transform 0.15s;
 }
 
-.build-item:hover:not(:disabled) {
+.build-item:hover:not([aria-disabled="true"]) {
   border-color: var(--accent);
   transform: translateY(var(--lift));
 }
 
+/* Picked in the menu, waiting to be placed */
+.build-item.is-selected {
+  border-color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 12%, var(--bg));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 35%, transparent);
+}
+
+/* Small preview of the building (the same drawing as on the grid) */
 .build-icon {
   grid-area: icon;
-  font-size: 1.6rem;
-  line-height: 1;
-  text-align: center;
+  display: block;
+  width: 2.6rem;
+}
+
+.build-icon svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .build-name {
@@ -311,18 +548,40 @@
   color: var(--gold);
 }
 
-/* Town Hall until the other five are built */
+/* Greyed out: not enough coins, or the Town Hall before the others are built */
 .build-item.is-locked,
-.build-item:disabled {
+.build-item.is-unaffordable {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
-.build-item.is-locked .build-cost {
+.build-item.is-locked .build-cost,
+.build-item.is-unaffordable .build-cost {
   color: var(--muted);
 }
 
-/* 7. Modal ----------------------------------------------------------------- */
+/* Already placed: green "Built", click to reopen */
+.build-item.is-built .build-cost {
+  color: var(--green);
+}
+
+/* The Town Hall glows when it unlocks */
+.build-item.just-unlocked {
+  animation: unlock-glow 1.4s ease-out 2;
+}
+
+@keyframes unlock-glow {
+  50% {
+    border-color: var(--gold);
+    box-shadow: 0 0 22px 2px color-mix(in srgb, var(--gold) 45%, transparent);
+  }
+}
+
+.city-note {
+  font-family: var(--font-mono);
+}
+
+/* 8. Modal ----------------------------------------------------------------- */
 .city-modal {
   position: fixed;
   inset: 0;
@@ -399,7 +658,7 @@ body.city-modal-open {
   overflow: hidden;
 }
 
-/* 8. Responsive ------------------------------------------------------------ */
+/* 9. Responsive ------------------------------------------------------------ */
 
 /* Tablets and phones: build menu becomes a bar under the grid that
    sticks to the bottom of the screen while the city is in view */
@@ -490,5 +749,439 @@ body.city-modal-open {
 
   .city-modal-body {
     padding: 1rem;
+  }
+}
+
+/* 10. Citizen, construction site, stars ------------------------------------ */
+
+/* A citizen in the corner of the stage, asking for the next building */
+.citizen {
+  position: absolute;
+  z-index: 70; /* the bubble stays above tall buildings */
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  pointer-events: none;
+}
+
+/* Simple person: a round head (::before) on a rounded body */
+.citizen-person {
+  position: relative;
+  flex-shrink: 0;
+  width: 22px;
+  height: 18px;
+  margin-top: 16px;
+  border-radius: 10px 10px 4px 4px;
+  background: var(--purple);
+}
+
+.citizen-person::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: #f2c9a0;
+}
+
+.citizen-bubble {
+  position: relative;
+  max-width: 280px;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--bg-dark);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* Bubble tail pointing at the citizen */
+.citizen-bubble::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: 100%;
+  border: 6px solid transparent;
+  border-right-color: var(--text);
+}
+
+/* The requested building's menu card gets a small "Requested" tag */
+.build-item.is-requested {
+  border-color: color-mix(in srgb, var(--purple) 60%, transparent);
+}
+
+.build-item.is-requested .build-name::after {
+  content: "Requested";
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--purple) 22%, transparent);
+  color: var(--purple);
+  font-size: 0.65rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+/* Construction site: the building's drawing as a faint outline; each
+   piece (foundation, walls, windows, roof, details) appears with the hits */
+.city-site [data-piece] {
+  opacity: 0.12;
+  filter: grayscale(1);
+  transition: opacity 0.25s, filter 0.25s;
+}
+
+.city-site [data-piece].is-built {
+  opacity: 1;
+  filter: none;
+}
+
+/* Dashed outline of the plot while it's being built */
+.city-site::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--tile) * -0.68);
+  top: calc(var(--tile) * -0.34);
+  width: calc(var(--tile) * 1.36);
+  height: calc(var(--tile) * 0.68);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--gold) 35%, transparent) 0 4px, transparent 4px 9px);
+}
+
+/* Grade stars under a finished building and on its menu card */
+.build-cost .building-stars {
+  margin-left: 0.25rem;
+  font-size: 0.72rem;
+  text-shadow: none;
+}
+
+.building-stars {
+  font-size: clamp(0.55rem, calc(var(--tile) * 0.15), 0.75rem);
+  letter-spacing: 1px;
+  color: var(--gold);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.building-stars.is-auto {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+/* 11. Rhythm panel (built by js/rhythm.js) --------------------------------- */
+.rhythm {
+  /* Lane colors, left to right */
+  --lane-0: var(--purple);
+  --lane-1: var(--cyan);
+  --lane-2: var(--green);
+  --lane-3: var(--orange);
+  padding: 1rem 1.25rem 1.1rem;
+  background: var(--bg-dark);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+  scroll-margin-top: calc(var(--nav-height) + 0.75rem);
+  /* The judgement popups scale up past the field's edges; clip them here so
+     they never make a phone page wider than the screen */
+  overflow: hidden;
+}
+
+.rhythm-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.rhythm-title {
+  font-size: 1.2rem;
+}
+
+.rhythm-meta {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.rhythm-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.rhythm-auto,
+.rhythm-cancel {
+  min-height: 40px;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.rhythm-auto:hover:not(:disabled),
+.rhythm-cancel:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.rhythm-auto:disabled {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 50%, transparent);
+  cursor: default;
+}
+
+/* Lyrics: the phrase, one word per beat, current word highlighted */
+.rhythm-lyrics {
+  min-height: 1.8rem;
+  margin-bottom: 0.6rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.rhythm-lyrics span {
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+}
+
+.rhythm-lyrics span.is-current {
+  background: var(--accent);
+  color: var(--bg-dark);
+}
+
+/* The playfield: 4 lanes, receptors at the top, notes rising toward them */
+.rhythm-field {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  max-width: 420px;
+  height: 300px;
+  margin: 0 auto;
+}
+
+.rhythm-lane {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%);
+  border: 1px solid var(--card);
+}
+
+.rhythm-lane:nth-child(1) { --lane: var(--lane-0); }
+.rhythm-lane:nth-child(2) { --lane: var(--lane-1); }
+.rhythm-lane:nth-child(3) { --lane: var(--lane-2); }
+.rhythm-lane:nth-child(4) { --lane: var(--lane-3); }
+
+/* Receptor and notes share the same size and arrow, so a note "fits" its receptor */
+.rhythm-receptor,
+.rhythm-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.rhythm-receptor {
+  top: 12px;
+  border: 2px solid color-mix(in srgb, var(--lane) 55%, transparent);
+  color: color-mix(in srgb, var(--lane) 70%, transparent);
+  transition: border-color 0.1s, background 0.1s;
+}
+
+/* Beat pulse: brighter border on every beat (js removes it again shortly after) */
+.rhythm-receptor.is-beat {
+  border-color: var(--lane);
+}
+
+.rhythm-receptor.is-pressed {
+  background: color-mix(in srgb, var(--lane) 22%, transparent);
+}
+
+.rhythm-receptor.is-hit {
+  animation: receptor-hit 0.25s ease-out;
+}
+
+@keyframes receptor-hit {
+  from {
+    box-shadow: 0 0 0 0 var(--lane);
+    background: color-mix(in srgb, var(--lane) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 18px 6px transparent;
+  }
+}
+
+.rhythm-note {
+  background: var(--lane);
+  color: var(--bg-dark);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--lane) 45%, transparent);
+  visibility: hidden; /* shown by js once it scrolls into the lane */
+  will-change: transform;
+}
+
+.rhythm-note.is-missed {
+  opacity: 0.3;
+}
+
+/* Judgement popup in the middle of the field */
+.rhythm-judgement,
+.rhythm-combo,
+.rhythm-countdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  pointer-events: none;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.rhythm-judgement {
+  top: 42%;
+  font-size: 1.5rem;
+}
+
+.rhythm-judgement[data-kind="perfect"] { color: var(--gold); }
+.rhythm-judgement[data-kind="great"]   { color: var(--green); }
+.rhythm-judgement[data-kind="good"]    { color: var(--cyan); }
+.rhythm-judgement[data-kind="miss"]    { color: var(--muted); }
+
+.rhythm-judgement.is-showing {
+  animation: judgement-pop 0.45s ease-out;
+}
+
+@keyframes judgement-pop {
+  from {
+    scale: 1.35;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+.rhythm-combo {
+  top: calc(42% + 2.2rem);
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.rhythm-countdown {
+  top: 30%;
+  font-size: 3rem;
+  color: var(--accent);
+}
+
+.rhythm-countdown.is-showing {
+  animation: judgement-pop 0.4s ease-out;
+}
+
+/* Small shake on a miss (never with reduced motion) */
+.rhythm.is-shaking {
+  animation: panel-shake 0.25s ease-in-out;
+}
+
+@keyframes panel-shake {
+  25% { translate: -4px 0; }
+  75% { translate: 4px 0; }
+}
+
+/* 4 large tap buttons under the lanes */
+.rhythm-pads {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  max-width: 420px;
+  margin: 0.75rem auto 0;
+}
+
+.rhythm-pad {
+  min-height: 56px;
+  border: 1px solid color-mix(in srgb, var(--lane) 50%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--lane) 12%, var(--card));
+  color: var(--lane);
+  font-size: 1.5rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation; /* no double-tap zoom */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rhythm-pad:active {
+  background: color-mix(in srgb, var(--lane) 35%, var(--card));
+}
+
+.rhythm-pad:nth-child(1) { --lane: var(--lane-0); }
+.rhythm-pad:nth-child(2) { --lane: var(--lane-1); }
+.rhythm-pad:nth-child(3) { --lane: var(--lane-2); }
+.rhythm-pad:nth-child(4) { --lane: var(--lane-3); }
+
+/* Touch screens: even bigger pads */
+@media (pointer: coarse) {
+  .rhythm-pad {
+    min-height: 72px;
+  }
+}
+
+.rhythm-help {
+  margin-top: 0.6rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+@media (max-width: 480px) {
+  .rhythm {
+    padding: 0.85rem 0.75rem 0.9rem;
+  }
+
+  .rhythm-field {
+    height: 250px;
+  }
+
+  .rhythm-receptor,
+  .rhythm-note {
+    width: 40px;
+    height: 40px;
+    font-size: 1.2rem;
+  }
+
+  .citizen-bubble {
+    font-size: 0.75rem;
+  }
+}
+
+/* Phone menu cards are narrow: the "Requested" tag goes on its own line */
+@media (max-width: 800px) {
+  .build-item.is-requested .build-name::after {
+    display: block;
+    width: fit-content;
+    margin: 2px auto 0;
   }
 }
