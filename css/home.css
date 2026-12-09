@@ -52,7 +52,25 @@
 
 .hero-text h1 {
   font-size: clamp(2rem, 5vw, 3.2rem);
+  margin-bottom: 0.75rem;
+}
+
+/* Tagline under the name: monospace, cyan, with purple dot separators */
+.hero-text .tagline {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--cyan);
   margin-bottom: 1.25rem;
+}
+
+/* Each phrase stays on one line, so lines only break at the dots */
+.tagline .phrase {
+  white-space: nowrap;
+}
+
+.tagline .sep {
+  color: var(--purple);
 }
 
 /* Highlight on the name */
@@ -92,5 +110,12 @@
 
   .hero-buttons {
     justify-content: center;
+  }
+}
+
+/* Small phones: smaller tagline so the longest phrase still fits on one line */
+@media (max-width: 480px) {
+  .hero-text .tagline {
+    font-size: 0.8rem;
   }
 }
