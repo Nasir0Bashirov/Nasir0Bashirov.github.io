@@ -17,6 +17,7 @@
   <!-- Styles: shared first, then page-specific -->
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/about.css">
+  <link rel="stylesheet" href="css/city.css">
 </head>
 <body>
   <!-- Navbar is filled in by js/layout.js ("About" is marked active automatically) -->
@@ -39,9 +40,15 @@
       <h1>About Me</h1>
     </section>
 
+    <!-- City mode (gamified view) is built here by js/city.js.
+         It reuses the sections below as each building's content, so the text lives only once.
+         Without JavaScript the page simply shows the plain layout. -->
+    <div id="city-root"></div>
+
+    <!-- Plain view: the original About layout -->
     <div class="about-grid">
       <!-- 1. Who I am -->
-      <section class="card card-wide">
+      <section id="about-who" class="card card-wide">
         <span class="label">01 // who-i-am</span>
         <h2>Who I Am</h2>
         <p>
@@ -60,7 +67,7 @@
       </section>
 
       <!-- 2. Education -->
-      <section class="card">
+      <section id="about-education" class="card">
         <span class="label">02 // education</span>
         <h2>Education</h2>
         <p>
@@ -75,7 +82,7 @@
       </section>
 
       <!-- 3. Skills: cyan tags = technical, purple tags = spoken languages -->
-      <section class="card">
+      <section id="about-skills" class="card">
         <span class="label">03 // skills</span>
         <h2>Skills</h2>
         <p>
@@ -101,7 +108,7 @@
       </section>
 
       <!-- 4. Interests and hobbies -->
-      <section class="card card-wide">
+      <section id="about-interests" class="card card-wide">
         <span class="label">04 // interests</span>
         <h2>Interests &amp; Hobbies</h2>
         <p>
@@ -115,7 +122,7 @@
       <!-- 5. Achievements
            Each row gets a tier class (tier-gold / tier-silver / tier-bronze / tier-honor)
            that colors its icon, left border and badge. "featured" makes a row bigger with a glow. -->
-      <section class="card card-wide">
+      <section id="about-achievements" class="card card-wide">
         <span class="label">05 // achievements</span>
         <h2>Achievements</h2>
         <p>
@@ -220,7 +227,7 @@
       </section>
 
       <!-- 6. Goals -->
-      <section class="card card-wide">
+      <section id="about-goals" class="card card-wide">
         <span class="label">06 // goals</span>
         <h2>Goals</h2>
         <p>
@@ -238,5 +245,7 @@
 
   <script src="js/layout.js"></script>
   <script src="js/reveal.js"></script>
+  <script src="js/city-data.js"></script>
+  <script src="js/city.js"></script>
 </body>
 </html>
