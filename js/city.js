@@ -14,7 +14,7 @@
    2. Clicking the glowing lot (or "Build next") starts the building's rhythm
       track (js/rhythm.js). Each hit adds a piece to the building; it is
       finished even with misses. Esc cancels.
-   3. The grade (S/A/B/C) earns coins, the score. The building's content opens.
+   3. The grade (S/A/B/C) shows as stars. The building's content opens.
    4. The Town Hall is last: the street comes alive (the finale, played once)
       and the Mayor's Office opens with the city records and a certificate.
 
@@ -31,7 +31,7 @@
      1. Settings and state
      2. Helpers (storage, motion, lookups)
      3. Saving and loading
-     4. Score and stats
+     4. Stats
      5. Street layout
      6. Building the city page
      7. Drawing the state (street, narrator, progress list, HUD)
@@ -140,11 +140,7 @@ function loadCity() {
   }
 }
 
-/* 4. Score and stats ------------------------------------------------------- */
-
-/** Coins are the score: each finished building earns coins for its grade. */
-const cityCoins = () =>
-  Object.values(city.grades).reduce((sum, grade) => sum + (CITY_CONFIG.gradeCoins[grade] || 0), 0);
+/* 4. Stats ----------------------------------------------------------------- */
 
 /** Everything the Town Hall's "Key to the City" certificate shows. */
 function cityStats() {
@@ -162,7 +158,6 @@ function cityStats() {
 
   return {
     buildTimeMs: city.startedAt && city.finishedAt ? city.finishedAt - city.startedAt : null,
-    coins: cityCoins(),
     averageGrade,       // "S" | "A" | "B" | "C", or null if every build used Auto-play
     bestCombo: city.stats.bestCombo,
     perfects: city.stats.perfects,
@@ -232,15 +227,11 @@ function cityHeaderHTML() {
     </header>`;
 }
 
-/** HUD bar: coins (the score), building count, progress, Build next, sound, reset and skip. */
+/** HUD bar: building count, progress, Build next, sound, reset and skip. */
 function hudHTML() {
   const total = BUILDINGS.length;
   return `
     <div class="city-hud" aria-label="City status">
-      <p class="hud-item hud-coins">
-        <span class="coin" aria-hidden="true"></span>
-        <strong data-coins>0</strong> coins
-      </p>
       <p class="hud-item">Buildings: <strong data-built>0</strong> / ${total}</p>
       <div class="hud-progress" role="progressbar" aria-label="Buildings finished"
            aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="0">
@@ -475,14 +466,13 @@ function renderMenu() {
   });
 }
 
-/** Updates coins, building count, progress bar and the Build next button. */
+/** Updates the building count, progress bar and the Build next button. */
 function renderHud() {
   const { root } = city.els;
   const built = Object.keys(city.grades).length;
   const total = BUILDINGS.length;
   const next = nextBuilding();
 
-  root.querySelector("[data-coins]").textContent = cityCoins();
   root.querySelector("[data-built]").textContent = built;
   root.querySelector(".hud-progress").setAttribute("aria-valuenow", built);
   root.querySelector(".hud-progress-fill").style.width = `${(built / total) * 100}%`;
@@ -586,7 +576,7 @@ function cancelBuild() {
   lotEl(current.id).focus({ preventScroll: true });
 }
 
-/** The track ended: the building is finished, its grade earns coins, then its content opens. */
+/** The track ended: the building is finished with its grade, then its content opens. */
 function finishBuild(result) {
   const { id } = city.building;
   const b = getBuilding(id);
@@ -594,7 +584,6 @@ function finishBuild(result) {
   closeRhythm();
 
   const grade = result.autoplay ? "auto" : result.grade;
-  const earned = CITY_CONFIG.gradeCoins[grade] || 0;
   city.grades[id] = grade;
   if (!result.autoplay) {
     city.stats.bestCombo = Math.max(city.stats.bestCombo, result.bestCombo);
@@ -611,12 +600,10 @@ function finishBuild(result) {
     lot.classList.add("just-built");
     lot.addEventListener("animationend", () => lot.classList.remove("just-built"), { once: true });
   }
-  showCoinPopup(lot, `+${earned} coins`, reduced);
 
   const next = nextBuilding();
   let message = `${b.name} finished.`;
   message += result.autoplay ? " Auto-play, not graded." : ` Grade ${result.grade}.`;
-  message += ` Plus ${earned} coins, ${cityCoins()} in total.`;
   if (next) message += ` Next: the ${next.name}.`;
   cityAnnounce(message);
 
@@ -627,17 +614,6 @@ function finishBuild(result) {
   }
   scrollToNext({ smooth: true });
   setTimeout(() => openBuilding(id), reduced ? 0 : OPEN_DELAY_MS);
-}
-
-/** Floating "+N coins" above a lot (the HUD shows the new total anyway). */
-function showCoinPopup(lot, text, reduced) {
-  if (reduced) return;
-  const popup = document.createElement("span");
-  popup.className = "coin-popup";
-  popup.setAttribute("aria-hidden", "true");
-  popup.textContent = text;
-  lot.appendChild(popup);
-  popup.addEventListener("animationend", () => popup.remove(), { once: true });
 }
 
 /** Opens a finished building's modal: its About sections, or the Mayor's Office. */
@@ -720,7 +696,6 @@ function officeHTML() {
         <p class="certificate-text">${TOWN_HALL.text}</p>
         <dl class="certificate-stats">
           ${stat("Build time", formatDuration(stats.buildTimeMs))}
-          ${stat("Coins", stats.coins)}
           ${stat("Average grade", stats.averageGrade || "—")}
           ${stat("Best combo", stats.bestCombo)}
           ${stat("Perfect hits", stats.perfects)}

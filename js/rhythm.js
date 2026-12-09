@@ -243,7 +243,6 @@ const Rhythm = (() => {
 
   /* 5. Panel markup -------------------------------------------------------- */
   function panelHTML(building, track, notes) {
-    const words = String(building.phrase || "").split(/\s+/).filter(Boolean);
     const lanes = LANES.map((lane, i) => `
       <div class="rhythm-lane" data-lane="${i}">
         <span class="rhythm-receptor" aria-hidden="true">${lane.symbol}</span>
@@ -267,10 +266,6 @@ const Rhythm = (() => {
             <button class="rhythm-cancel" type="button" data-rhythm-cancel>Cancel (Esc)</button>
           </div>
         </div>
-
-        <p class="rhythm-lyrics" aria-hidden="true">
-          ${words.map((w, i) => `<span data-word="${i}">${w}</span>`).join(" ")}
-        </p>
 
         <div class="rhythm-field" data-field>
           ${lanes}
@@ -306,7 +301,6 @@ const Rhythm = (() => {
       field: mount.querySelector("[data-field]"),
       noteEls: Array.from(mount.querySelectorAll("[data-note]")).sort((a, b) => a.dataset.note - b.dataset.note),
       receptors: Array.from(mount.querySelectorAll(".rhythm-receptor")),
-      words: Array.from(mount.querySelectorAll("[data-word]")),
       judgement: mount.querySelector("[data-judgement]"),
       combo: mount.querySelector("[data-combo]"),
       countdown: mount.querySelector("[data-countdown]"),
@@ -425,7 +419,7 @@ const Rhythm = (() => {
       const fieldHeight = el.field.clientHeight;
       const receptorTop = 12;
 
-      // Beat pulse (always visible, so the game works with sound off) and lyrics
+      // Beat pulse (always visible, so the game works with sound off) and count-in
       const beat = Math.floor(now / beatLength);
       if (beat !== state.lastBeat && beat >= 0) {
         state.lastBeat = beat;
@@ -435,10 +429,6 @@ const Rhythm = (() => {
           flash(el.countdown, "is-showing");
         } else {
           el.countdown.textContent = "";
-        }
-        if (el.words.length > 0 && beat >= LEAD_IN) {
-          const current = (beat - LEAD_IN) % el.words.length;
-          el.words.forEach((w, i) => w.classList.toggle("is-current", i === current));
         }
       }
 

@@ -1,15 +1,8 @@
 /* ==========================================================================
-   city-data.js — settings, buildings and notes for City mode (About page)
-   Edit this file to change the texts, the coins or the music.
+   city-data.js — buildings and notes for City mode (About page)
+   Edit this file to change the texts or the music.
    js/city.js and js/rhythm.js read it; nothing here runs on its own.
    ========================================================================== */
-
-/* Game settings */
-const CITY_CONFIG = {
-  // Coins (the score) a finished building earns, by its rhythm grade.
-  // Auto-play is not graded and earns the same as a C.
-  gradeCoins: { S: 40, A: 30, B: 20, C: 10, auto: 10 },
-};
 
 /*
   One entry per building, in build order: the street is built left to right
@@ -19,7 +12,6 @@ const CITY_CONFIG = {
     intro     what the citizen says while this building is next (write your own)
     sections  ids of the About sections (in about.html) it shows, in order
     highlight one line for the Town Hall's "City Records" (write your own)
-    phrase    shown like song lyrics during the track, one word per beat (write your own)
     finale    true for the Town Hall: the last building, it opens the Mayor's Office
     track     the building's rhythm track (see js/rhythm.js):
       bpm        tempo, 90–120
@@ -34,55 +26,49 @@ const BUILDINGS = [
   {
     id: "school",
     name: "School",
-    intro: "INTRO_SCHOOL",
+    intro: "Every story starts at school. Let's build the first one!",
     sections: ["about-who", "about-education"],
-    highlight: "HIGHLIGHT_SCHOOL",
-    phrase: "PHRASE_SCHOOL",
+    highlight: "School No. 23 in Sumgait, then CS at ADA University on a full scholarship",
     track: { bpm: 90, beats: 16, key: 60, scale: "major", seed: 11, halfBeats: 0.1, lead: "triangle", bass: "sine" },
   },
   {
     id: "workshop",
     name: "Workshop",
-    intro: "INTRO_WORKSHOP",
+    intro: "A coder needs tools. Time for the Workshop!",
     sections: ["about-skills"],
-    highlight: "HIGHLIGHT_WORKSHOP",
-    phrase: "PHRASE_WORKSHOP",
+    highlight: "C++ and Python, algorithms and data structures, now HTML, CSS and JavaScript",
     track: { bpm: 100, beats: 20, key: 62, scale: "minor", seed: 23, halfBeats: 0.2, lead: "square", bass: "triangle" },
   },
   {
     id: "trophy-hall",
     name: "Trophy Hall",
-    intro: "INTRO_TROPHY_HALL",
+    intro: "Five years of contests left a lot of medals. They need a home!",
     sections: ["about-achievements"],
-    highlight: "HIGHLIGHT_TROPHY_HALL",
-    phrase: "PHRASE_TROPHY_HALL",
+    highlight: "ICPC semifinalist (2026), National Olympiad gold in 2024 and 2026",
     track: { bpm: 120, beats: 24, key: 65, scale: "major", seed: 37, halfBeats: 0.15, lead: "sawtooth", bass: "square" },
   },
   {
     id: "library",
     name: "Library",
-    intro: "INTRO_LIBRARY",
+    intro: "Where do all the novels and comics go? The Library, of course!",
     sections: ["about-interests"],
-    highlight: "HIGHLIGHT_LIBRARY",
-    phrase: "PHRASE_LIBRARY",
+    highlight: "Novels (some millions of words long), comics, games and movies",
     track: { bpm: 96, beats: 16, key: 57, scale: "minor", seed: 41, halfBeats: 0.1, lead: "triangle", bass: "triangle" },
   },
   {
     id: "observatory",
     name: "Observatory",
-    intro: "INTRO_OBSERVATORY",
+    intro: "Now let's look into the future. Build the Observatory!",
     sections: ["about-goals"],
-    highlight: "HIGHLIGHT_OBSERVATORY",
-    phrase: "PHRASE_OBSERVATORY",
+    highlight: "Full-stack developer, AI/ML, ICPC World Finals, Codeforces Grandmaster",
     track: { bpm: 108, beats: 20, key: 67, scale: "major", seed: 53, halfBeats: 0.2, lead: "sine", bass: "sine" },
   },
   {
     id: "town-hall",
     name: "Town Hall",
-    intro: "INTRO_TOWN_HALL",
+    intro: "The city is almost done. One last building!",
     sections: [],
-    highlight: "HIGHLIGHT_TOWN_HALL",
-    phrase: "PHRASE_TOWN_HALL",
+    highlight: "City complete. Thanks for visiting!",
     finale: true,
     track: { bpm: 112, beats: 20, key: 62, scale: "major", seed: 67, halfBeats: 0.25, lead: "square", bass: "square" },
   },
@@ -90,11 +76,11 @@ const BUILDINGS = [
 
 /* Town Hall: the Mayor's Office texts (write your own) */
 const TOWN_HALL = {
-  text: "TOWNHALL_TEXT", // shown on the "Key to the City" certificate
+  text: "Thank you for building my city and getting to know me along the way. If you enjoyed it, take a look at my projects or find me on GitHub.", // shown on the "Key to the City" certificate
   // Notice Board: one pinned note per project, each links to projects.html
   notices: [
-    { title: "PROJECT_1_TITLE", line: "PROJECT_1_LINE" },
-    { title: "PROJECT_2_TITLE", line: "PROJECT_2_LINE" },
-    { title: "PROJECT_3_TITLE", line: "PROJECT_3_LINE" },
+    { title: "Building Logic Gates", line: "How computers make decisions, built from the simplest pieces" },
+    { title: "AI & Algorithms Outreach", line: "Introducing younger students to AI and algorithms" },
+    { title: "Line-Following EV3 Robot", line: "Programming a LEGO EV3 robot to follow a line on its own" },
   ],
 };

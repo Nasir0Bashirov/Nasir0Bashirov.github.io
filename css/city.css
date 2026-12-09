@@ -122,19 +122,6 @@
   color: var(--accent);
 }
 
-.hud-coins strong {
-  color: var(--gold);
-}
-
-/* Coin: a small gold disc drawn with CSS */
-.coin {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f5d58c, var(--gold) 55%, #b8893e);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, #b8893e 70%, transparent);
-}
-
 .hud-progress {
   flex: 1 1 80px;
   height: 10px;
@@ -506,35 +493,6 @@
   50% {
     opacity: 0.35;
     transform: scale(0.6);
-  }
-}
-
-/* "+N coins" that floats up from a finished building and fades */
-.coin-popup {
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  translate: -50% 0;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--gold);
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
-  white-space: nowrap;
-  animation: coin-float 1.2s ease-out forwards;
-}
-
-@keyframes coin-float {
-  from {
-    opacity: 0;
-    transform: translateY(0);
-  }
-  15% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-40px);
   }
 }
 
@@ -1302,26 +1260,6 @@ button.record:hover {
   color: var(--green);
   border-color: color-mix(in srgb, var(--green) 50%, transparent);
   cursor: default;
-}
-
-/* Lyrics: the phrase, one word per beat, current word highlighted */
-.rhythm-lyrics {
-  min-height: 1.8rem;
-  margin-bottom: 0.6rem;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  color: var(--muted);
-}
-
-.rhythm-lyrics span {
-  padding: 0.05rem 0.3rem;
-  border-radius: 4px;
-}
-
-.rhythm-lyrics span.is-current {
-  background: var(--accent);
-  color: var(--bg-dark);
 }
 
 /* The playfield: 4 lanes, receptors at the top, notes rising toward them */
