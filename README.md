@@ -12,7 +12,7 @@ It is a static site written in plain HTML, CSS and JavaScript, with no framework
 |---|---|---|
 | Home | `index.html` | Profile photo, name, tagline and a short introduction, with links to the other pages |
 | About | `about.html` | Background, education, skills, interests, achievements and goals, in two views: **City mode** and **Plain view** |
-| Projects | `projects.html` | My three SITE 1101 team projects (Building Logic Gates, AI & Algorithms Outreach, Line-Following EV3 Robot), each with a description, tags and its YouTube video |
+| Projects | `projects.html` | My three SITE 1101 team projects (Building Logic Gates, Hour of AI: AI & Algorithms Outreach, Line-Following EV3 Robot), each with a description, tags and its YouTube video |
 
 Every page shares the same navigation bar and footer. The footer has an icon linking to this repository.
 

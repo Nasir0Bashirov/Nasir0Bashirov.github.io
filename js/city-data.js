@@ -80,7 +80,7 @@ const TOWN_HALL = {
   // Notice Board: one pinned note per project, each links to projects.html
   notices: [
     { title: "Building Logic Gates", line: "How computers make decisions, built from the simplest pieces" },
-    { title: "AI & Algorithms Outreach", line: "Introducing younger students to AI and algorithms" },
+    { title: "Hour of AI: AI & Algorithms Outreach", line: "Introducing younger students to AI and algorithms" },
     { title: "Line-Following EV3 Robot", line: "Programming a LEGO EV3 robot to follow a line on its own" },
   ],
 };
